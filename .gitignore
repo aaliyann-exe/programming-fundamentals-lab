@@ -3,6 +3,10 @@
 *.o
 *.out
 
+# Example files and PDFs
+examples.cpp
+*.pdf
+
 # VS code ki files
 .vs/
 Debug/
@@ -12,4 +16,4 @@ Release/
 .vscode/
 
 # Other assignments
-rbf-lab/   
+rbf-lab/
