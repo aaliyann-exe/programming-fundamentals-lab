@@ -1,3 +1,4 @@
+//Aaliyan Amjad Reg#2603005
 #include <iostream>
 using namespace std;
 
@@ -12,7 +13,7 @@ int main() {
     cout << endl;
 
     for (double &p : prices) {
-        p = p * 1.10;
+        p = p + p * 10 / 100;
     }
 
     cout << "New prices: ";

@@ -1,3 +1,4 @@
+//Aaliyan Amjad Reg#2603005
 #include <iostream>
 using namespace std;
 
@@ -23,16 +24,14 @@ inline bool isLongTrip(double km) {
 
 int main() {
 
+    double price;
     cout << "Enter 5 package prices in PKR:" << endl;
-    double prices[5];
-    for (int i = 0; i < 5; i++) {
-        cout << "Package " << i + 1 << ": ";
-        cin >> prices[i];
-    }
-
     cout << endl << "PKR\t\tUSD" << endl;
-    for (int i = 0; i < 5; i++)
-        cout << prices[i] << "\t\t" << pkrToUsd(prices[i]) << endl;
+    for (int i = 1; i <= 5; i++) {
+        cout << "Package " << i << ": ";
+        cin >> price;
+        cout << price << "\t\t" << pkrToUsd(price) << endl;
+    }
     cout << endl;
 
     double celsius, km;
@@ -47,8 +46,6 @@ int main() {
         cout << "This is a long trip." << endl;
     else
         cout << "This is not a long trip." << endl;
-
-    cout << "100 USD = " << usdToPkr(100) << " PKR" << endl;
 
     return 0;
 

@@ -1,36 +1,40 @@
 #include <iostream>
 using namespace std;
 
-void normalCounter() {
-    int count = 0;
-    count++;
-    cout << "Normal count: " << count << endl;
+const int FEE_PER_CREDIT = 15000;
+int totalCollected = 0;
+
+int calculateFee(int creditHours) {
+    int fee = creditHours * FEE_PER_CREDIT;
+    if (creditHours > 18) {
+        int lateFine = 5000;
+        fee += lateFine;
+    }
+    return fee;
 }
 
-void staticCounter() {
-    static int count = 0;
-    count++;
-    cout << "Static count: " << count << endl;
+int generateReceiptNo() {
+    static int receiptNo = 5000;
+    receiptNo++;
+    return receiptNo;
 }
-int nextTokenNumber() {
-    static int token = 100;
-    token++;
-    return token;
+
+void collectPayment(int creditHours) {
+    int fee = calculateFee(creditHours);
+    int receipt = generateReceiptNo();
+    totalCollected += fee;
+    cout << "Receipt No: " << receipt << " | Fee: " << fee << endl;
 }
 
 int main() {
+    for (int i = 1; i <= 5; i++) {
+        int creditHours;
+        cout << "Enter credit hours for student " << i << ": ";
+        cin >> creditHours;
+        collectPayment(creditHours);
+    }
 
-    for (int i = 0; i < 3; i++)
-        normalCounter();
-    cout << endl;
-    for (int i = 0; i < 3; i++)
-        staticCounter();
-    cout << endl;
+    cout << "\nTotal collected: " << totalCollected << endl;
 
-    cout << "Customer 1 token: " << nextTokenNumber() << endl;
-    cout << "Customer 2 token: " << nextTokenNumber() << endl;
-    cout << "Customer 3 token: " << nextTokenNumber() << endl;
-    
     return 0;
-
 }

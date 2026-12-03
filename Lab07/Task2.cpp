@@ -1,3 +1,4 @@
+//Aaliyan Amjad Reg#2603005
 #include <iostream>
 using namespace std;
 
@@ -13,7 +14,6 @@ bool withdraw(double &balance, double amount) {
     return false;
 }
 
-// Gives interest, tax and net balance back using reference parameters
 void accountSummary(double balance, double &interest, double &tax, double &netBalance) {
     interest = balance * 0.05;
     tax = interest * 0.10;
@@ -29,7 +29,7 @@ void swapAccounts(double &a, double &b) {
 int main() {
 
     double balance = 0;
-    double secondBalance = 500; // balance of the second account
+    double secondBalance = 500;
     int choice;
 
     do {

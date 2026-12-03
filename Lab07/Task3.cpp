@@ -1,36 +1,26 @@
+//Aaliyan Amjad Reg#2603005
 #include <iostream>
 #include <string>
 using namespace std;
 
-// How does the compiler know which function to call?
-// It compares the number and types of the arguments in the call with the
-// parameter lists of the functions that have the same name, and picks the match.
-// int calculateBill(double) and double calculateBill(double) cannot exist together
-// because they have the same name and parameters, and only the return type is
-// different. The compiler does not look at the return type, so the call would be unclear.
-
-// One item
 double calculateBill(double price) {
     return price;
 }
 
-// Many items
 double calculateBill(double price, int quantity) {
     return price * quantity;
 }
 
-// Many items with discount
 double calculateBill(double price, int quantity, double discountPercent) {
     double total = price * quantity;
     return total - total * discountPercent / 100;
 }
 
-// Walk-in customer
 void printReceipt(string customerName, double bill) {
     cout << "Receipt for " << customerName << " (walk-in): " << bill << endl;
 }
 
-// Registered customer
+
 void printReceipt(int customerId, double bill) {
     cout << "Receipt for customer ID " << customerId << " (registered): " << bill << endl;
 }

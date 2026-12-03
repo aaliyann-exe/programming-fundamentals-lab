@@ -1,33 +1,26 @@
+//Aaliyan Amjad Reg#2603005
 #include <iostream>
 using namespace std;
 
-// Steps of totalBooks(3):
-// totalBooks(3) = 3 + totalBooks(2)
-// totalBooks(2) = 2 + totalBooks(1)
-// totalBooks(1) = 1 (base case, calls stop here)
-//
-// Coming back: totalBooks(2) = 2 + 1 = 3
-//              totalBooks(3) = 3 + 3 = 6
-
 void countdown(int n) {
-    if (n == 0) { // base case
+    if (n == 0) {
         cout << "Library closed!" << endl;
         return;
     }
     cout << n << " minutes left" << endl;
-    countdown(n - 1); // recursive case
+    countdown(n - 1);
 }
 
 int totalBooks(int n) {
-    if (n == 1) // base case
+    if (n == 1)
         return 1;
-    return n + totalBooks(n - 1); // recursive case
+    return n + totalBooks(n - 1);
 }
 
 int factorial(int n) {
-    if (n <= 1) // base case
+    if (n <= 1)
         return 1;
-    return n * factorial(n - 1); // recursive case
+    return n * factorial(n - 1);
 }
 
 int main() {

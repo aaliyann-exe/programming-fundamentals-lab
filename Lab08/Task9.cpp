@@ -1,3 +1,4 @@
+//Aaliyan Amjad Reg#2603005
 #include <iostream>
 using namespace std;
 
@@ -6,7 +7,7 @@ void inputRuns(int arr[], int size) {
         cout << "Enter runs of player " << i + 1 << ": ";
         cin >> arr[i];
         while (arr[i] < 0) {
-            cout << "Runs cannot be negative! Enter again: ";
+            cout << "Runs cannot be negative. Enter again: ";
             cin >> arr[i];
         }
     }
@@ -45,7 +46,8 @@ int calculateTotal(const int arr[], int size) {
 }
 
 double calculateAverage(const int arr[], int size) {
-    return static_cast<double>(calculateTotal(arr, size)) / size;
+    int total = calculateTotal(arr, size);
+    return (double)total / size;
 }
 
 int searchRuns(const int arr[], int size, int key) {
@@ -67,7 +69,7 @@ int countHalfCenturies(const int arr[], int size) {
 
 void addBonusRuns(int arr[], int size, int bonus) {
     for (int i = 0; i < size; i++) {
-        arr[i] += bonus;
+        arr[i] = arr[i] + bonus;
     }
 }
 
@@ -81,16 +83,16 @@ int main() {
     displayRuns(runs, SIZE);
 
     int player, newRuns;
-    cout << endl << "Enter player number to correct (1-" << SIZE << "): ";
+    cout << endl << "Enter player number to correct (1-11): ";
     cin >> player;
     while (player < 1 || player > SIZE) {
-        cout << "Invalid player number! Enter again: ";
+        cout << "Invalid player number. Enter again: ";
         cin >> player;
     }
     cout << "Enter corrected runs: ";
     cin >> newRuns;
     while (newRuns < 0) {
-        cout << "Runs cannot be negative! Enter again: ";
+        cout << "Runs cannot be negative. Enter again: ";
         cin >> newRuns;
     }
     runs[player - 1] = newRuns;
@@ -102,30 +104,37 @@ int main() {
     cout << endl << "Enter runs to search: ";
     cin >> key;
     int index = searchRuns(runs, SIZE, key);
-    if (index != -1)
-        cout << "Player " << index + 1 << " scored " << key << " runs" << endl;
-    else
+    if (index == -1)
         cout << "No player scored " << key << " runs" << endl;
+    else
+        cout << "Player " << index + 1 << " scored " << key << " runs" << endl;
+
+    cout << endl;
+    cout << "Total runs = " << calculateTotal(runs, SIZE) << endl;
+    cout << "Highest score = " << findHighest(runs, SIZE) << endl;
+    cout << "Lowest score = " << findLowest(runs, SIZE) << endl;
+    cout << "Average = " << calculateAverage(runs, SIZE) << endl;
+    cout << "Players with 50 or more runs = " << countHalfCenturies(runs, SIZE) << endl;
 
     int bonus = 2;
     addBonusRuns(runs, SIZE, bonus);
     cout << endl << "After adding " << bonus << " bonus runs:" << endl;
     displayRuns(runs, SIZE);
 
-    cout << endl << "Final runs:" << endl;
+    cout << endl << "Final runs: ";
     for (int r : runs) {
         cout << r << " ";
     }
     cout << endl;
 
-    int thirtyPlus = 0;
+    int count30 = 0;
     for (int r : runs) {
         if (r >= 30)
-            thirtyPlus++;
+            count30++;
     }
-    cout << "Players with 30 or more runs = " << thirtyPlus << endl;
+    cout << "Players with 30 or more runs = " << count30 << endl;
 
-    cout << endl << "Report:" << endl;
+    cout << endl << "Final Report" << endl;
     cout << "Total runs = " << calculateTotal(runs, SIZE) << endl;
     cout << "Highest score = " << findHighest(runs, SIZE) << endl;
     cout << "Lowest score = " << findLowest(runs, SIZE) << endl;

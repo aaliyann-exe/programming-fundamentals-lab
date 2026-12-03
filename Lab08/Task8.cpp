@@ -1,3 +1,4 @@
+//Aaliyan Amjad Reg#2603005
 #include <iostream>
 #include <cctype>
 using namespace std;
@@ -16,16 +17,16 @@ int main() {
 
     char name[30];
 
-    while (true) {
+    cout << "Enter name: ";
+    cin.getline(name, 30);
+
+    while (!isValidName(name)) {
+        cout << "Invalid name! Please try again." << endl;
         cout << "Enter name: ";
         cin.getline(name, 30);
-
-        if (isValidName(name)) {
-            cout << name << " is a valid name." << endl;
-            break;
-        }
-        cout << "Invalid name! Please try again." << endl;
     }
+
+    cout << name << " is a valid name." << endl;
 
     return 0;
 

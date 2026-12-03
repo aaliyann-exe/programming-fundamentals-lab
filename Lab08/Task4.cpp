@@ -1,23 +1,25 @@
+//Aaliyan Amjad Reg#2603005
 #include <iostream>
 using namespace std;
 
 int main() {
 
-    const int SIZE = 10;
-    int cars[SIZE];
+    const int SLOTS = 10;
+    int cars[SLOTS];
 
-    for (int i = 0; i < SIZE; i++) {
-        cout << "Enter car number of slot " << i + 1 << " (0 for empty): ";
+    cout << "Enter car numbers (0 for empty slot):" << endl;
+    for (int i = 0; i < SLOTS; i++) {
+        cout << "Slot " << i + 1 << ": ";
         cin >> cars[i];
     }
 
-    int key;
+    int carNo;
     cout << "Enter car number to search: ";
-    cin >> key;
+    cin >> carNo;
 
     bool found = false;
-    for (int i = 0; i < SIZE; i++) {
-        if (cars[i] == key) {
+    for (int i = 0; i < SLOTS; i++) {
+        if (cars[i] == carNo) {
             cout << "Car is parked in slot " << i + 1 << endl;
             found = true;
             break;
@@ -27,7 +29,7 @@ int main() {
         cout << "Car not found" << endl;
 
     int empty = 0;
-    for (int i = 0; i < SIZE; i++) {
+    for (int i = 0; i < SLOTS; i++) {
         if (cars[i] == 0)
             empty++;
     }

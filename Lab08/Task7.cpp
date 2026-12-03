@@ -1,3 +1,4 @@
+//Aaliyan Amjad Reg#2603005
 #include <iostream>
 using namespace std;
 
@@ -8,7 +9,7 @@ int main() {
     int size = SIZE;
 
     cout << "Enter the roll numbers: ";
-    for (int i = 0; i < size; i++) {
+    for (int i = 0; i < SIZE; i++) {
         cin >> rolls[i];
     }
 
@@ -19,16 +20,13 @@ int main() {
     cout << endl;
 
     for (int i = 0; i < size; i++) {
-        int j = i + 1;
-        while (j < size) {
+        for (int j = i + 1; j < size; j++) {
             if (rolls[j] == rolls[i]) {
                 for (int k = j; k < size - 1; k++) {
                     rolls[k] = rolls[k + 1];
                 }
                 size--;
-            }
-            else {
-                j++;
+                j--;
             }
         }
     }
