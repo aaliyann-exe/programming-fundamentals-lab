@@ -1,17 +1,17 @@
 # Viva Guide - Dungeon Crawler (CS111L) - Aaliyan Amjad (2603005)
 
-Read `dungeon_crawler_annotated.cpp` once top to bottom. Same code as `submission/dungeon_crawler.cpp`, plus comments.
+Read `DungeonCrawler_annotated.cpp` once top to bottom. Same code as `submission/DungeonCrawler.cpp` (build: `g++ -std=c++17 -Wall -Wextra DungeonCrawler.cpp -o DungeonCrawler.exe`), plus comments.
 
 ## 1. Member division (say this first)
 
 | Section | Member | What it owns |
 |---|---|---|
 | 1 | **Aaliyan Amjad 2603005** (~40% of code, the largest share) | enums, structs, ANSI colours, input validation (`isWholeNumber`, `getValidInt`, `getValidString`), dynamic grids, combat + overloaded `performAttack`, `drawGameScreen`, `createHero`, `playGame`, `showHowToPlay`, `main` |
-| 2 | Hadia Eman 2603007 | file handling (`splitLine`, `load/save` Monsters, Maps, Scores), `initDefaultData` |
-| 3 | Pirthvi Raj 2603013 | bubble/insertion sort, binary/linear search, table printing, `bestiaryMenu`, `hallOfFameMenu` |
-| 4 | Yamna Khan Afridi 2602971 | Map Studio: `validateMapPlayable` (BFS), `displayMapPreview`, `linearSearchMapByName`, `editMapTiles`, `mapStudioMenu` |
+| 2 | Pirthvi Raj 2603013 | bubble/insertion sort, binary/linear search, table printing, `bestiaryMenu`, `hallOfFameMenu` |
+| 3 | Yamna Khan Afridi 2602971 | Map Studio: `validateMapPlayable` (BFS), `displayMapPreview`, `linearSearchMapByName`, `editMapTiles`, `mapStudioMenu` |
+| 4 | Hadia Eman 2603007 | file handling (`splitLine`, `load/save` Monsters, Maps, Scores), `initDefaultData` (default data tables live in Section 1) |
 
-File order: Section 1A (types + helpers) -> 2 -> 3 -> 4 -> Section 1B (game + main). C++ needs a function declared before it is used, and `main` uses everything.
+File order: Section 1 (Aaliyan: types, prototypes, helpers, game, `main`) -> 2 (Pirthvi) -> 3 (Yamna) -> 4 (Hadia). The function prototypes at the top of Section 1 declare every function first, so `main` can call code written later. Member order: Aaliyan -> Pirthvi -> Yamna -> Hadia.
 
 ## 2. Program flow in 20 seconds
 
