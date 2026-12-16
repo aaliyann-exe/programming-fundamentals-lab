@@ -9,23 +9,18 @@
 //     Pirthvi Raj        2603013   (Section 3 - Sorting, Searching, Menus)
 //     Yamna Khan Afridi  2602971   (Section 4 - Map Studio)
 // ============================================================================
-// STUDY NOTE - libraries used and why:
-// <iostream>  cin/cout for keyboard + screen.     <fstream>  ifstream/ofstream for reading/writing .txt files.
-// <sstream>   stringstream: split a text line.    <string>   the string type.   <vector> resizable array.
-// <iomanip>   setw()/left to align tables.        <cstdlib>  rand(), atoi(), exit().   <ctime> time() to seed rand().
-// <conio.h>   _getch(): read ONE key press instantly, without waiting for Enter (needed for real-time WASD).
-// No OOP anywhere: only structs that hold data + normal functions that receive the data as parameters.
+// STUDY NOTE - libraries: <iostream> cin/cout, <fstream> read/write .txt files, <string>, <vector> (resizable array),
+// <iomanip> setw()/left for aligned tables, <cstdlib> rand()/atoi()/exit(), <ctime> time() to seed rand(),
+// <conio.h> _getch() = read ONE key instantly (no Enter) for real-time WASD. No OOP: only structs + plain functions.
 #include <iostream>
 #include <fstream>
-#include <sstream>
 #include <string>
 #include <vector>
 #include <iomanip>
 #include <cstdlib>
 #include <ctime>
 #include <conio.h>
-// STUDY NOTE - <windows.h> is used for ONE thing only: turning on ANSI colour support in the console
-// (see enableAnsiColors). WIN32_LEAN_AND_MEAN just stops it pulling in extra stuff we do not need.
+// <windows.h> is used for ONE thing: switching on ANSI colour support in the console (enableAnsiColors).
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 using namespace std;
@@ -38,253 +33,510 @@ using namespace std;
 //  SECTION 1 (PART A) : AALIYAN AMJAD (2603005)
 //  Enums, structs, colours, input validation, dynamic grid memory
 // ============================================================================
-// STUDY NOTE - enum = a named list of constants. Here each name is given the actual CHARACTER it stands for,
-// so WALL really equals '#'. That lets us write  grid[r][c] == WALL  instead of  grid[r][c] == '#'  (readable).
-enum TileType { WALL = '#', FLOOR = '.', START = 'S', EXIT = 'E', TRAP = 'T',
-                GOLD = 'G', POTION = 'P', MONSTER = 'M' };
-// STUDY NOTE - Difficulty uses explicit numbers 1,2,3 so the menu choice the user types can be cast
-// straight into the enum:  (Difficulty)getValidInt(...).
-enum Difficulty { EASY = 1, MEDIUM = 2, HARD = 3 };
+// An enum gives readable names to values. Here each name IS the map character, e.g. WALL is '#'.
+enum TileType
+{
+    WALL = '#',
+    FLOOR = '.',
+    START = 'S',
+    EXIT = 'E',
+    TRAP = 'T',
+    GOLD = 'G',
+    POTION = 'P',
+    MONSTER = 'M'
+};
 
-// STUDY NOTE - struct = a bundle of related variables under one name. These are PURE DATA structs:
-// no functions inside them (that would be OOP). Functions like runCombat(hero, m) take them as parameters.
-struct Hero { string name; int hp, maxHp, attack, gold, turns, kills, potions, row, col; };
-struct Monster { int id; string name; int hp, attack, reward; };
-// STUDY NOTE - 'char** grid' is a pointer to pointers = a 2-D array created at run time.
-// grid[r] is one row (a char*), grid[r][c] is one tile. The size (rows, cols) is stored next to it
-// because the grid itself does not remember how big it is.
-struct DungeonMap { string name; int rows, cols; char** grid; };
-struct ScoreRecord { string name; int gold, turns, difficulty; string result; };
+// Difficulty numbers match the menu choice, so (Difficulty)2 means MEDIUM.
+enum Difficulty
+{
+    EASY = 1,
+    MEDIUM = 2,
+    HARD = 3
+};
 
-// STUDY NOTE - ANSI escape codes: text starting with ESC (\033) + '[' + number + 'm' tells the terminal to
-// change colour. Printing RED then text then RESET shows that text in red. They are 'const' so nobody changes them.
-const string RESET = "\033[0m", BOLD = "\033[1m", GREY = "\033[90m", RED = "\033[91m";
-const string GREEN = "\033[92m", YELLOW = "\033[93m", BLUE = "\033[94m", MAGENTA = "\033[95m", CYAN = "\033[96m";
+// A struct bundles related variables into one new type. No functions inside = no OOP.
+struct Hero
+{
+    string name;
+    int hp;
+    int maxHp;
+    int attack;
+    int gold;
+    int turns;
+    int kills;
+    int potions;
+    int row;
+    int col;
+};
 
-// STUDY NOTE - Old Windows consoles print the escape codes as garbage. This asks Windows to switch on
-// 'virtual terminal processing' so the codes become colours. If output is piped to a file, GetConsoleMode fails
-// and we simply skip it (nothing breaks).
-void enableAnsiColors() {
-    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+struct Monster
+{
+    int id;
+    string name;
+    int hp;
+    int attack;
+    int reward;
+};
+
+// char** = pointer to pointers: a 2D array whose size is chosen at run time (grid[row][col]).
+struct DungeonMap
+{
+    string name;
+    int rows;
+    int cols;
+    char** grid;
+};
+
+struct ScoreRecord
+{
+    string name;
+    int gold;
+    int turns;
+    int difficulty;
+    string result;
+};
+
+// ANSI colour codes: printing one of these changes the colour of the text printed after it.
+const string RESET = "\033[0m";
+const string BOLD = "\033[1m";
+const string GREY = "\033[90m";
+const string RED = "\033[91m";
+const string GREEN = "\033[92m";
+const string YELLOW = "\033[93m";
+const string BLUE = "\033[94m";
+const string MAGENTA = "\033[95m";
+const string CYAN = "\033[96m";
+
+// Windows consoles need a switch turned on before they understand the colour codes above.
+void enableAnsiColors()
+{
+    HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
     DWORD mode = 0;
-    if (h != INVALID_HANDLE_VALUE && GetConsoleMode(h, &mode)) SetConsoleMode(h, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+    GetConsoleMode(console, &mode);
+    SetConsoleMode(console, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
 }
 
-// STUDY NOTE - removes spaces/tabs/\r from both ends of a string, so "  y " is treated as "y".
-string trimText(string s) {
-    int start = 0, end = (int)s.length() - 1;
-    while (start <= end && (s[start] == ' ' || s[start] == '\t' || s[start] == '\r')) start++;
-    while (end >= start && (s[end] == ' ' || s[end] == '\t' || s[end] == '\r')) end--;
-    return s.substr(start, end - start + 1);
+// removes spaces, tabs and '\r' from both ends of a string
+// Walk 'start' forward and 'end' backward past spaces/tabs/'\r', then cut out what is left.
+string trimText(string text)
+{
+    int start = 0;
+    int end = (int)text.length() - 1;
+
+    while (start <= end && (text[start] == ' ' || text[start] == '\t' || text[start] == '\r'))
+    {
+        start++;
+    }
+    while (end >= start && (text[end] == ' ' || text[end] == '\t' || text[end] == '\r'))
+    {
+        end--;
+    }
+    return text.substr(start, end - start + 1);
 }
 
-string toLowerText(string s) {
-    for (int i = 0; i < (int)s.length(); i++)
-        if (s[i] >= 'A' && s[i] <= 'Z') s[i] = s[i] + 32;
-    return s;
+// Capital letters are 32 below small letters in ASCII, so +32 makes a letter lowercase.
+string toLowerText(string text)
+{
+    for (int i = 0; i < (int)text.length(); i++)
+    {
+        if (text[i] >= 'A' && text[i] <= 'Z')
+        {
+            text[i] = text[i] + 32;
+        }
+    }
+    return text;
 }
 
-// STUDY NOTE - every input in this program uses getline (whole line) instead of cin >> value.
-// Why: cin >> breaks when the user types letters for a number (cin.fail() state, leftover characters in the buffer).
-// getline always takes the full line, then we check it ourselves. If the input stream is closed (EOF) we exit
-// instead of looping forever.
-string readLine(const string& prompt) {
+// shows the prompt and reads one whole line (stops the program if input ends)
+// We read whole lines with getline (not cin >>) so wrong input never breaks cin.
+string readLine(string prompt)
+{
     string line;
     cout << prompt;
-    if (!getline(cin, line)) {
-        if (cin.eof()) { cout << "\nInput closed. Exiting.\n"; exit(0); }
-        cin.clear();
-        cin.ignore(10000, '\n');
-        return "";
+    if (!getline(cin, line))
+    {
+        cout << "\nInput closed. Exiting.\n";
+        exit(0);
     }
     return trimText(line);
 }
 
-// STUDY NOTE - input validation loop. Keeps asking until the text is only digits (optional leading '-')
-// AND the number is inside [minVal, maxVal]. Never crashes on 'abc', empty input or huge numbers.
-int getValidInt(const string& prompt, int minVal, int maxVal) {
-    while (true) {
+// true if the text is an optional '-' followed by 1 to 9 digits
+// Checks the text character by character: optional minus sign, then only digits 0-9.
+bool isWholeNumber(string text)
+{
+    int start = 0;
+    if (text.length() > 0 && text[0] == '-')
+    {
+        start = 1;
+    }
+    int digits = (int)text.length() - start;
+    if (digits < 1 || digits > 9)
+    {
+        return false;
+    }
+    for (int i = start; i < (int)text.length(); i++)
+    {
+        if (text[i] < '0' || text[i] > '9')
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// keeps asking until the user types a whole number between minVal and maxVal
+// Input validation loop: repeats until the number is valid AND inside the range.
+int getValidInt(string prompt, int minVal, int maxVal)
+{
+    while (true)
+    {
         string line = readLine(prompt);
-        int start = (!line.empty() && line[0] == '-') ? 1 : 0;
-        bool ok = (int)line.length() > start && line.length() <= 9;
-        for (int i = start; ok && i < (int)line.length(); i++)
-            if (line[i] < '0' || line[i] > '9') ok = false;
-        if (!ok) { cout << RED << "  Invalid input. Enter a whole number." << RESET << endl; continue; }
-        int value = atoi(line.c_str());
-        if (value >= minVal && value <= maxVal) return value;
-        cout << RED << "  Number must be between " << minVal << " and " << maxVal << "." << RESET << endl;
+        if (!isWholeNumber(line))
+        {
+            cout << RED << "  Invalid input. Enter a whole number." << RESET << endl;
+        }
+        else
+        {
+            int value = atoi(line.c_str());
+            if (value >= minVal && value <= maxVal)
+            {
+                return value;
+            }
+            cout << RED << "  Number must be between " << minVal << " and " << maxVal << "." << RESET << endl;
+        }
     }
 }
 
-// STUDY NOTE - rejects empty text, text longer than 24 chars, and '|' (we use '|' as the separator in our
-// save files, so allowing it would corrupt the file).
-string getValidString(const string& prompt) {
-    while (true) {
+// keeps asking until the text is not empty, at most 40 characters and has no '|'
+// Rejects empty text, text longer than 40 characters and the '|' character (used in our files).
+string getValidString(string prompt)
+{
+    while (true)
+    {
         string line = readLine(prompt);
-        if (line.empty()) cout << RED << "  Input cannot be empty." << RESET << endl;
-        else if (line.length() > 24) cout << RED << "  Maximum 24 characters." << RESET << endl;
-        else if (line.find('|') != string::npos) cout << RED << "  The '|' character is not allowed." << RESET << endl;
-        else return line;
+        if (line.empty())
+        {
+            cout << RED << "  Input cannot be empty." << RESET << endl;
+        }
+        else if (line.length() > 40)
+        {
+            cout << RED << "  Maximum 40 characters." << RESET << endl;
+        }
+        else if (line.find('|') != string::npos)
+        {
+            cout << RED << "  The '|' character is not allowed." << RESET << endl;
+        }
+        else
+        {
+            return line;
+        }
     }
 }
 
-// STUDY NOTE - only accepts y/Y/n/N and returns true/false, so callers write: if (getYesNo("Delete?"))
-bool getYesNo(const string& prompt) {
-    while (true) {
+// Only 'y'/'Y' or 'n'/'N' are accepted; anything else asks again.
+bool getYesNo(string prompt)
+{
+    while (true)
+    {
         string line = readLine(prompt + " (y/n): ");
-        if (line == "y" || line == "Y") return true;
-        if (line == "n" || line == "N") return false;
+        if (line == "y" || line == "Y")
+        {
+            return true;
+        }
+        if (line == "n" || line == "N")
+        {
+            return false;
+        }
         cout << RED << "  Please type y or n." << RESET << endl;
     }
 }
 
-// STUDY NOTE - dynamic 2-D array with new[]:
-//   step 1: new char*[rows]      -> an array of 'rows' row-pointers
-//   step 2: for each row, new char[cols] -> the actual tiles of that row
-// Every new[] MUST later be matched by a delete[] (see freeGrid) or we leak memory.
-char** allocateGrid(int rows, int cols) {
+// builds a rows x cols grid with new[]; every tile starts as floor
+// Step 1: new char*[rows] makes the row pointers. Step 2: new char[cols] makes every row.
+char** allocateGrid(int rows, int cols)
+{
     char** grid = new char*[rows];
-    for (int r = 0; r < rows; r++) {
+    for (int r = 0; r < rows; r++)
+    {
         grid[r] = new char[cols];
-        for (int c = 0; c < cols; c++) grid[r][c] = FLOOR;
+        for (int c = 0; c < cols; c++)
+        {
+            grid[r][c] = FLOOR;
+        }
     }
     return grid;
 }
 
-// STUDY NOTE - a DEEP copy: allocate a brand-new grid and copy tile by tile. If we only copied the pointer
-// (a shallow copy) both maps would share the same memory and playing would damage the saved map.
-// playGame and the map editor (undo backup) both rely on this.
-char** copyGrid(char** src, int rows, int cols) {
+// deep copy: a brand new grid that holds the same tiles
+// Copies the TILES, not just the pointer, so changing the copy never changes the original.
+char** copyGrid(char** source, int rows, int cols)
+{
     char** copy = allocateGrid(rows, cols);
     for (int r = 0; r < rows; r++)
-        for (int c = 0; c < cols; c++) copy[r][c] = src[r][c];
+    {
+        for (int c = 0; c < cols; c++)
+        {
+            copy[r][c] = source[r][c];
+        }
+    }
     return copy;
 }
 
-// STUDY NOTE - frees memory in REVERSE order of allocation: first every row (delete[] grid[r]),
-// then the row-pointer array itself (delete[] grid). The NULL check makes it safe to call on an empty map.
-void freeGrid(char** grid, int rows) {
-    if (grid == NULL) return;
-    for (int r = 0; r < rows; r++) delete[] grid[r];
+// frees every row first, then the array of row pointers
+// Every new[] needs a delete[]. Free the rows first, then the array of row pointers.
+void freeGrid(char** grid, int rows)
+{
+    for (int r = 0; r < rows; r++)
+    {
+        delete[] grid[r];
+    }
     delete[] grid;
 }
 
-// STUDY NOTE - the vector frees its own struct objects automatically, but NOT the memory our pointers point to.
-// So before clearing the vector we must free every grid by hand.
-void freeAllMaps(vector<DungeonMap>& maps) {
-    for (int i = 0; i < (int)maps.size(); i++) freeGrid(maps[i].grid, maps[i].rows);
+// Frees the grid memory of every map in the vector, then empties the vector.
+void freeAllMaps(vector<DungeonMap>& maps)
+{
+    for (int i = 0; i < (int)maps.size(); i++)
+    {
+        freeGrid(maps[i].grid, maps[i].rows);
+    }
     maps.clear();
 }
 
-string difficultyName(Difficulty d) {
-    if (d == EASY) return "Easy";
-    return (d == MEDIUM) ? "Medium" : "Hard";
+string difficultyName(Difficulty level)
+{
+    if (level == EASY)
+    {
+        return "Easy";
+    }
+    if (level == MEDIUM)
+    {
+        return "Medium";
+    }
+    return "Hard";
 }
 
 // ============================================================================
 //  SECTION 2 : HADIA EMAN (2603007)
 //  File handling: maps.txt, monsters.txt, scores.txt + default data
 // ============================================================================
-// splits one saved line on '|' into parts[]; returns false if the line is damaged
-// STUDY NOTE - our text files store one record per line like  3|Goblin Raider|40|8|15.
-// stringstream lets us treat a string like a file; getline(ss, part, '|') reads up to the next '|'.
-// If a line has fewer fields than needed it is damaged and the caller skips it instead of crashing.
-bool splitLine(const string& line, string parts[], int needed) {
-    stringstream ss(line);
-    int count = 0;
-    while (count < needed && getline(ss, parts[count], '|')) count++;
-    return count == needed;
+
+// splits a line like "1|Crazy Dave|20|4|8" at every '|' into parts[]
+// returns false if the line does not have exactly 'needed' parts
+// Splits a line at each '|' into parts[]. Any wrong number of parts means a damaged line.
+bool splitLine(string line, string parts[], int needed)
+{
+    int partNumber = 0;
+    parts[0] = "";
+    for (int i = 0; i < (int)line.length(); i++)
+    {
+        if (line[i] == '|')
+        {
+            partNumber++;
+            if (partNumber >= needed)
+            {
+                return false;
+            }
+            parts[partNumber] = "";
+        }
+        else
+        {
+            parts[partNumber] = parts[partNumber] + line[i];
+        }
+    }
+    return partNumber == needed - 1;
 }
 
-// STUDY NOTE - file reading pattern: (1) open ifstream, (2) ALWAYS check is_open() - the file may not exist,
-// (3) read with while (getline(file, line)), (4) close. Returns false if the file is missing/empty so
-// initDefaultData knows it must create default data. atoi() converts text to int.
-bool loadMonsters(vector<Monster>& monsters) {
+// File reading: open with ifstream, check is_open(), read each line with getline, split it, convert with atoi.
+bool loadMonsters(vector<Monster>& monsters)
+{
     ifstream file("monsters.txt");
-    if (!file.is_open()) return false;
+    if (!file.is_open())
+    {
+        return false;
+    }
     monsters.clear();
-    string line, p[5];
-    while (getline(file, line)) {
-        if (!splitLine(trimText(line), p, 5)) continue;
-        Monster m = { atoi(p[0].c_str()), p[1], atoi(p[2].c_str()), atoi(p[3].c_str()), atoi(p[4].c_str()) };
-        monsters.push_back(m);
+
+    string line;
+    string parts[5];
+    while (getline(file, line))
+    {
+        if (splitLine(trimText(line), parts, 5))
+        {
+            Monster m;
+            m.id = atoi(parts[0].c_str());
+            m.name = parts[1];
+            m.hp = atoi(parts[2].c_str());
+            m.attack = atoi(parts[3].c_str());
+            m.reward = atoi(parts[4].c_str());
+            monsters.push_back(m);
+        }
     }
     file.close();
     return !monsters.empty();
 }
 
-// STUDY NOTE - ofstream opens the file for writing and ERASES the old content, then we write the whole vector
-// again. We do this after every add/update/delete so the file always matches memory.
-bool saveMonsters(const vector<Monster>& monsters) {
+// File writing: ofstream rewrites the whole file. Fields are separated with '|'.
+bool saveMonsters(const vector<Monster>& monsters)
+{
     ofstream file("monsters.txt");
-    if (!file.is_open()) { cout << RED << "  Error: cannot write monsters.txt" << RESET << endl; return false; }
+    if (!file.is_open())
+    {
+        cout << RED << "  Error: cannot write monsters.txt" << RESET << endl;
+        return false;
+    }
     for (int i = 0; i < (int)monsters.size(); i++)
-        file << monsters[i].id << "|" << monsters[i].name << "|" << monsters[i].hp << "|"
-             << monsters[i].attack << "|" << monsters[i].reward << "\n";
+    {
+        file << monsters[i].id << "|";
+        file << monsters[i].name << "|";
+        file << monsters[i].hp << "|";
+        file << monsters[i].attack << "|";
+        file << monsters[i].reward << "\n";
+    }
     file.close();
     return true;
 }
 
-bool loadScores(vector<ScoreRecord>& scores) {
+bool loadScores(vector<ScoreRecord>& scores)
+{
     ifstream file("scores.txt");
-    if (!file.is_open()) return false;
+    if (!file.is_open())
+    {
+        return false;
+    }
     scores.clear();
-    string line, p[5];
-    while (getline(file, line)) {
-        if (!splitLine(trimText(line), p, 5)) continue;
-        ScoreRecord s = { p[0], atoi(p[1].c_str()), atoi(p[2].c_str()), atoi(p[3].c_str()), p[4] };
-        scores.push_back(s);
+
+    string line;
+    string parts[5];
+    while (getline(file, line))
+    {
+        if (splitLine(trimText(line), parts, 5))
+        {
+            ScoreRecord s;
+            s.name = parts[0];
+            s.gold = atoi(parts[1].c_str());
+            s.turns = atoi(parts[2].c_str());
+            s.difficulty = atoi(parts[3].c_str());
+            s.result = parts[4];
+            scores.push_back(s);
+        }
     }
     file.close();
     return !scores.empty();
 }
 
-bool saveScores(const vector<ScoreRecord>& scores) {
+bool saveScores(const vector<ScoreRecord>& scores)
+{
     ofstream file("scores.txt");
-    if (!file.is_open()) { cout << RED << "  Error: cannot write scores.txt" << RESET << endl; return false; }
+    if (!file.is_open())
+    {
+        cout << RED << "  Error: cannot write scores.txt" << RESET << endl;
+        return false;
+    }
     for (int i = 0; i < (int)scores.size(); i++)
-        file << scores[i].name << "|" << scores[i].gold << "|" << scores[i].turns << "|"
-             << scores[i].difficulty << "|" << scores[i].result << "\n";
+    {
+        file << scores[i].name << "|";
+        file << scores[i].gold << "|";
+        file << scores[i].turns << "|";
+        file << scores[i].difficulty << "|";
+        file << scores[i].result << "\n";
+    }
     file.close();
     return true;
 }
 
-// STUDY NOTE - maps.txt format:  name line, 'rows cols' line, then 'rows' lines of tiles.
-// After reading we check the sizes and every row length; a damaged map frees its half-built grid and stops loading.
-bool loadMaps(vector<DungeonMap>& maps) {
+// maps.txt layout: name line, "rows cols" line, then one line per grid row
+// Map file format: name line, "rows cols" line, then one text line per row. Bad data stops loading safely.
+bool loadMaps(vector<DungeonMap>& maps)
+{
     ifstream file("maps.txt");
-    if (!file.is_open()) return false;
+    if (!file.is_open())
+    {
+        return false;
+    }
     freeAllMaps(maps);
-    string line;
-    while (getline(file, line)) {
-        string name = trimText(line), sizeLine;
-        if (name.empty()) continue;
-        int rows = 0, cols = 0;
-        if (!getline(file, sizeLine)) break;
-        stringstream ss(sizeLine);
-        ss >> rows >> cols;
-        if (rows < 3 || rows > 30 || cols < 3 || cols > 60) break;
-        DungeonMap m = { name, rows, cols, allocateGrid(rows, cols) };
-        bool good = true;
-        for (int r = 0; r < rows && good; r++) {
-            string rowText;
-            good = getline(file, rowText) && (int)trimText(rowText).length() == cols;
-            for (int c = 0; good && c < cols; c++) m.grid[r][c] = trimText(rowText)[c];
+
+    string name;
+    while (getline(file, name))
+    {
+        name = trimText(name);
+        if (name.empty())
+        {
+            continue;
         }
-        if (!good) { freeGrid(m.grid, rows); break; }
+
+        int rows = 0;
+        int cols = 0;
+        if (!(file >> rows >> cols))
+        {
+            break;
+        }
+        file.ignore(1000, '\n');
+        if (rows < 3 || rows > 30 || cols < 3 || cols > 60)
+        {
+            break;
+        }
+
+        DungeonMap m;
+        m.name = name;
+        m.rows = rows;
+        m.cols = cols;
+        m.grid = allocateGrid(rows, cols);
+
+        bool good = true;
+        for (int r = 0; r < rows && good; r++)
+        {
+            string rowText;
+            if (!getline(file, rowText))
+            {
+                good = false;
+            }
+            else
+            {
+                rowText = trimText(rowText);
+                if ((int)rowText.length() != cols)
+                {
+                    good = false;
+                }
+                else
+                {
+                    for (int c = 0; c < cols; c++)
+                    {
+                        m.grid[r][c] = rowText[c];
+                    }
+                }
+            }
+        }
+        if (!good)
+        {
+            freeGrid(m.grid, rows);
+            break;
+        }
         maps.push_back(m);
     }
     file.close();
     return !maps.empty();
 }
 
-bool saveMaps(const vector<DungeonMap>& maps) {
+bool saveMaps(const vector<DungeonMap>& maps)
+{
     ofstream file("maps.txt");
-    if (!file.is_open()) { cout << RED << "  Error: cannot write maps.txt" << RESET << endl; return false; }
-    for (int i = 0; i < (int)maps.size(); i++) {
-        file << maps[i].name << "\n" << maps[i].rows << " " << maps[i].cols << "\n";
-        for (int r = 0; r < maps[i].rows; r++) {
-            for (int c = 0; c < maps[i].cols; c++) file << maps[i].grid[r][c];
+    if (!file.is_open())
+    {
+        cout << RED << "  Error: cannot write maps.txt" << RESET << endl;
+        return false;
+    }
+    for (int i = 0; i < (int)maps.size(); i++)
+    {
+        file << maps[i].name << "\n";
+        file << maps[i].rows << " " << maps[i].cols << "\n";
+        for (int r = 0; r < maps[i].rows; r++)
+        {
+            for (int c = 0; c < maps[i].cols; c++)
+            {
+                file << maps[i].grid[r][c];
+            }
             file << "\n";
         }
     }
@@ -292,60 +544,114 @@ bool saveMaps(const vector<DungeonMap>& maps) {
     return true;
 }
 
-Monster makeMonster(int id, string name, int hp, int attack, int reward) {
-    Monster m = { id, name, hp, attack, reward };
+Monster makeMonster(int id, string name, int hp, int attack, int reward)
+{
+    Monster m;
+    m.id = id;
+    m.name = name;
+    m.hp = hp;
+    m.attack = attack;
+    m.reward = reward;
     return m;
 }
 
-ScoreRecord makeScore(string name, int gold, int turns, int difficulty, string result) {
-    ScoreRecord s = { name, gold, turns, difficulty, result };
+ScoreRecord makeScore(string name, int gold, int turns, int difficulty, string result)
+{
+    ScoreRecord s;
+    s.name = name;
+    s.gold = gold;
+    s.turns = turns;
+    s.difficulty = difficulty;
+    s.result = result;
     return s;
 }
 
-DungeonMap makeMapFromRows(string name, const string rows[], int rowCount) {
-    DungeonMap m = { name, rowCount, (int)rows[0].length(), NULL };
+// turns an array of text rows into a DungeonMap
+// Builds a DungeonMap from an array of text rows (used only for the default maps).
+DungeonMap makeMapFromRows(string name, string rowText[], int rowCount)
+{
+    DungeonMap m;
+    m.name = name;
+    m.rows = rowCount;
+    m.cols = (int)rowText[0].length();
     m.grid = allocateGrid(m.rows, m.cols);
     for (int r = 0; r < m.rows; r++)
+    {
         for (int c = 0; c < m.cols; c++)
-            m.grid[r][c] = (c < (int)rows[r].length()) ? rows[r][c] : (char)WALL;
+        {
+            m.grid[r][c] = rowText[r][c];
+        }
+    }
     return m;
 }
 
-// STUDY NOTE - called once at start-up. For each file: try to load; if that fails (missing/empty) fill the
-// vector with built-in defaults and save them, so the program always starts with 3 maps, 5 monsters, 3 scores.
-void initDefaultData(vector<Monster>& monsters, vector<DungeonMap>& maps, vector<ScoreRecord>& scores) {
-    if (!loadMonsters(monsters)) {
+// loads the three files; a default is created ONLY if its file is missing/empty
+// Defaults are used ONLY when a file is missing or empty; otherwise the user's own files are loaded.
+void initDefaultData(vector<Monster>& monsters, vector<DungeonMap>& maps, vector<ScoreRecord>& scores)
+{
+    if (!loadMonsters(monsters))
+    {
         monsters.clear();
-        monsters.push_back(makeMonster(1, "Giant Rat", 20, 4, 8));
-        monsters.push_back(makeMonster(2, "Skeleton", 30, 6, 12));
-        monsters.push_back(makeMonster(3, "Goblin Raider", 40, 8, 15));
-        monsters.push_back(makeMonster(4, "Orc Brute", 60, 10, 25));
-        monsters.push_back(makeMonster(5, "Cave Troll", 70, 12, 40));
+        monsters.push_back(makeMonster(1, "Crazy Dave", 20, 4, 8));
+        monsters.push_back(makeMonster(2, "Humpty Dumpty", 30, 6, 12));
+        monsters.push_back(makeMonster(3, "Frieza", 40, 8, 15));
+        monsters.push_back(makeMonster(4, "Chainsaw Devil", 60, 10, 25));
+        monsters.push_back(makeMonster(5, "Fear-of-Repeating-Semester", 70, 12, 40));
         saveMonsters(monsters);
         cout << GREY << "  [monsters.txt missing - default bestiary created]" << RESET << endl;
     }
-    if (!loadScores(scores)) {
+
+    if (!loadScores(scores))
+    {
         scores.clear();
         scores.push_back(makeScore("Aaliyan", 95, 64, 1, "Escaped"));
-        scores.push_back(makeScore("Hadia", 60, 48, 2, "Escaped"));
         scores.push_back(makeScore("Pirthvi", 30, 35, 3, "Fallen"));
+        scores.push_back(makeScore("Yamna", 82, 43, 3, "Escaped"));
+        scores.push_back(makeScore("Hadia", 60, 48, 2, "Fallen"));
+        scores.push_back(makeScore("test", 73, 104, 1, "Escaped"));
         saveScores(scores);
         cout << GREY << "  [scores.txt missing - sample scores created]" << RESET << endl;
     }
-    if (!loadMaps(maps)) {
+
+    if (!loadMaps(maps))
+    {
         freeAllMaps(maps);
-        string m1[10] = { "####################", "#S...G.#....T....P.#", "#.####.#.######.##.#",
-            "#.#....#......#.#..#", "#.#.##.######.#.#.##", "#...#G........#.#..#", "###.####.#.#.##.#T.#",
-            "#...T..#.#.#....#..#", "#.M.##...#.####.G.E#", "####################" };
-        string m2[9] = { "######################", "#S...M....T.....G..P.#", "###################.##",
-            "#..G...M....T......G.#", "#.####################", "#P..M....G....T.....M#",
-            "###################.##", "#....T....M.....G..E.#", "######################" };
-        string m3[8] = { "##########################", "#S..#....T....#.G....M...#",
-            "#......M......T......G...#", "###.####.####.####.#######", "#...P...G...T...M...T....#",
-            "#####.#####.#####.#######", "#..M....T....G....M.....E#", "##########################" };
-        maps.push_back(makeMapFromRows("Training Cellar", m1, 10));
-        maps.push_back(makeMapFromRows("Goblin Warren", m2, 9));
-        maps.push_back(makeMapFromRows("Dragon Keep", m3, 8));
+        string map1[10] = {
+            "####################",
+            "#S...G.#....T....P.#",
+            "#.####.#.######.##.#",
+            "#.#....#......#.#..#",
+            "#.#.##.######.#.#.##",
+            "#...#G........#.#..#",
+            "###.####.#.#.##.#T.#",
+            "#...T..#.#.#....#..#",
+            "#.M.##...#.####.G.E#",
+            "####################"
+        };
+        string map2[9] = {
+            "######################",
+            "#S...M....T.....G..P.#",
+            "###################.##",
+            "#..G...M....T......G.#",
+            "#.####################",
+            "#P..M....G....T.....M#",
+            "###################.##",
+            "#....T....M.....G..E.#",
+            "######################"
+        };
+        string map3[8] = {
+            "##########################",
+            "#S..#....T....#.G....M...#",
+            "#......M......T......G...#",
+            "###.####.####.####.#######",
+            "#...P...G...T...M...T....#",
+            "#####.#####.#####.########",
+            "#..M....T....G....M.....E#",
+            "##########################"
+        };
+        maps.push_back(makeMapFromRows("PF (Prisoner's Farmland) Lab", map1, 10));
+        maps.push_back(makeMapFromRows("Munchies' Sitting", map2, 9));
+        maps.push_back(makeMapFromRows("FAST ka Classroom", map3, 8));
         saveMaps(maps);
         cout << GREY << "  [maps.txt missing - 3 default maps created]" << RESET << endl;
     }
@@ -355,175 +661,386 @@ void initDefaultData(vector<Monster>& monsters, vector<DungeonMap>& maps, vector
 //  SECTION 3 : PIRTHVI RAJ (2603013)
 //  Hand-written sorting and searching, Bestiary and Hall of Fame menus
 // ============================================================================
-// STUDY NOTE - one number that ranks monsters: HP plus 4 x attack. Used by the strength sort.
-int monsterStrength(const Monster& m) { return m.hp + m.attack * 4; }
+// One number to compare monsters: HP plus 4 times attack.
+int monsterStrength(const Monster& m)
+{
+    return m.hp + m.attack * 4;
+}
 
-// STUDY NOTE - BUBBLE SORT: repeatedly compare neighbours and swap if they are in the wrong order.
-// After pass 1 the biggest id is at the end, after pass 2 the second biggest, ... so each pass can look at one
-// element less (n-1-i). 'swapped' lets us stop early if a pass made no swap (already sorted).
-// Simple to write, slow for big data: O(n^2).
-void bubbleSortMonstersById(vector<Monster>& v) {
-    int n = (int)v.size();
-    for (int i = 0; i < n - 1; i++) {
+// bubble sort: smallest ID first
+// BUBBLE SORT: compare neighbours and swap if wrong; the biggest ID 'bubbles' to the end each pass.
+// 'swapped' lets us stop early when a full pass makes no swap.
+void bubbleSortMonstersById(vector<Monster>& list)
+{
+    int n = (int)list.size();
+    for (int i = 0; i < n - 1; i++)
+    {
         bool swapped = false;
-        for (int j = 0; j < n - 1 - i; j++) {
-            if (v[j].id > v[j + 1].id) {
-                Monster temp = v[j]; v[j] = v[j + 1]; v[j + 1] = temp;
+        for (int j = 0; j < n - 1 - i; j++)
+        {
+            if (list[j].id > list[j + 1].id)
+            {
+                Monster temp = list[j];
+                list[j] = list[j + 1];
+                list[j + 1] = temp;
                 swapped = true;
             }
         }
-        if (!swapped) break;
+        if (!swapped)
+        {
+            break;
+        }
     }
 }
 
-// STUDY NOTE - INSERTION SORT: like sorting playing cards in your hand. Take element i (the 'key'), shift every
-// bigger element on its left one step right, then drop the key into the gap. Good for small or nearly sorted
-// lists. Also O(n^2) worst case, but it does fewer swaps than bubble sort.
-void insertionSortMonstersByStrength(vector<Monster>& v) {
-    for (int i = 1; i < (int)v.size(); i++) {
-        Monster key = v[i];
+// insertion sort: weakest monster first
+// INSERTION SORT: take the next item and slide it left into its place, like sorting playing cards.
+void insertionSortMonstersByStrength(vector<Monster>& list)
+{
+    for (int i = 1; i < (int)list.size(); i++)
+    {
+        Monster key = list[i];
         int j = i - 1;
-        while (j >= 0 && monsterStrength(v[j]) > monsterStrength(key)) { v[j + 1] = v[j]; j--; }
-        v[j + 1] = key;
+        while (j >= 0 && monsterStrength(list[j]) > monsterStrength(key))
+        {
+            list[j + 1] = list[j];
+            j--;
+        }
+        list[j + 1] = key;
     }
 }
 
-// STUDY NOTE - BINARY SEARCH: look at the middle element; if the id is smaller search the left half, else the
-// right half. Each step halves the list: O(log n). PREREQUISITE: the vector MUST already be sorted by id,
-// which is why the menu calls bubbleSortMonstersById first. On an unsorted list it gives wrong answers.
-int binarySearchMonsterById(const vector<Monster>& v, int id) {
-    int low = 0, high = (int)v.size() - 1;
-    while (low <= high) {
+// binary search: the list MUST already be sorted by ID; returns index or -1
+// BINARY SEARCH: check the middle, then throw away half. REQUIRES the list to be sorted by ID first.
+int binarySearchMonsterById(const vector<Monster>& list, int id)
+{
+    int low = 0;
+    int high = (int)list.size() - 1;
+    while (low <= high)
+    {
         int mid = (low + high) / 2;
-        if (v[mid].id == id) return mid;
-        if (v[mid].id < id) low = mid + 1;
-        else high = mid - 1;
+        if (list[mid].id == id)
+        {
+            return mid;
+        }
+        if (list[mid].id < id)
+        {
+            low = mid + 1;
+        }
+        else
+        {
+            high = mid - 1;
+        }
     }
     return -1;
 }
 
-void bubbleSortScoresByGold(vector<ScoreRecord>& v) {
-    int n = (int)v.size();
-    for (int i = 0; i < n - 1; i++) {
+// bubble sort: highest gold first
+// Same bubble sort idea, but the comparison is reversed so the HIGHEST gold comes first.
+void bubbleSortScoresByGold(vector<ScoreRecord>& list)
+{
+    int n = (int)list.size();
+    for (int i = 0; i < n - 1; i++)
+    {
         bool swapped = false;
-        for (int j = 0; j < n - 1 - i; j++) {
-            if (v[j].gold < v[j + 1].gold) {
-                ScoreRecord temp = v[j]; v[j] = v[j + 1]; v[j + 1] = temp;
+        for (int j = 0; j < n - 1 - i; j++)
+        {
+            if (list[j].gold < list[j + 1].gold)
+            {
+                ScoreRecord temp = list[j];
+                list[j] = list[j + 1];
+                list[j + 1] = temp;
                 swapped = true;
             }
         }
-        if (!swapped) break;
+        if (!swapped)
+        {
+            break;
+        }
     }
 }
 
-void insertionSortScoresByTurns(vector<ScoreRecord>& v) {
-    for (int i = 1; i < (int)v.size(); i++) {
-        ScoreRecord key = v[i];
+// insertion sort: fewest turns first
+// Same insertion sort idea on turns: fewest turns comes first.
+void insertionSortScoresByTurns(vector<ScoreRecord>& list)
+{
+    for (int i = 1; i < (int)list.size(); i++)
+    {
+        ScoreRecord key = list[i];
         int j = i - 1;
-        while (j >= 0 && v[j].turns > key.turns) { v[j + 1] = v[j]; j--; }
-        v[j + 1] = key;
+        while (j >= 0 && list[j].turns > key.turns)
+        {
+            list[j + 1] = list[j];
+            j--;
+        }
+        list[j + 1] = key;
     }
 }
 
-// STUDY NOTE - LINEAR SEARCH: check every element one by one, O(n). We use it for names because the list is
-// sorted by gold/turns, not by name, so binary search is impossible. 'startIndex' lets the caller ask for the
-// NEXT match after the previous one. find() here is the string member function, not std::find.
-int linearSearchScoresByName(const vector<ScoreRecord>& v, const string& name, int startIndex) {
+// linear search: first score at or after startIndex whose name contains the text
+// LINEAR SEARCH: check every item in order. Needed here because names are not sorted.
+int linearSearchScoresByName(const vector<ScoreRecord>& list, string name, int startIndex)
+{
     string target = toLowerText(name);
-    for (int i = startIndex; i < (int)v.size(); i++)
-        if (toLowerText(v[i].name).find(target) != string::npos) return i;
+    for (int i = startIndex; i < (int)list.size(); i++)
+    {
+        if (toLowerText(list[i].name).find(target) != string::npos)
+        {
+            return i;
+        }
+    }
     return -1;
 }
 
-void printMonsterTable(const vector<Monster>& v) {
-    cout << "\n  " << left << setw(6) << "ID" << setw(18) << "Name" << setw(7) << "HP" << setw(8) << "Attack"
-         << setw(8) << "Reward" << "Strength\n  " << string(55, '-') << endl;
-    for (int i = 0; i < (int)v.size(); i++)
-        cout << "  " << left << setw(6) << v[i].id << setw(18) << v[i].name << setw(7) << v[i].hp
-             << setw(8) << v[i].attack << setw(8) << v[i].reward << monsterStrength(v[i]) << endl;
-}
+// setw(n) reserves n characters; setw(28) for the name fits 'Fear-of-Repeating-Semester'.
+void printMonsterTable(const vector<Monster>& list)
+{
+    cout << "\n  " << left;
+    cout << setw(6) << "ID";
+    cout << setw(28) << "Name";
+    cout << setw(7) << "HP";
+    cout << setw(8) << "Attack";
+    cout << setw(8) << "Reward";
+    cout << "Strength" << endl;
+    cout << "  " << string(65, '-') << endl;
 
-void printScoreTable(const vector<ScoreRecord>& v) {
-    cout << "\n  " << left << setw(4) << "#" << setw(16) << "Player" << setw(7) << "Gold" << setw(8) << "Turns"
-         << setw(10) << "Level" << "Result\n  " << string(55, '-') << endl;
-    for (int i = 0; i < (int)v.size(); i++)
-        cout << "  " << left << setw(4) << i + 1 << setw(16) << v[i].name << setw(7) << v[i].gold << setw(8)
-             << v[i].turns << setw(10) << difficultyName((Difficulty)v[i].difficulty) << v[i].result << endl;
-}
-
-// STUDY NOTE - the menu pattern used everywhere: while (!back) { print options; read choice; if/else-if per
-// option }. Duplicate-ID check on Add = sort by id, then binary search; if found, refuse. Vector erase(begin()+idx)
-// removes one element. Every change is followed by saveMonsters().
-void bestiaryMenu(vector<Monster>& monsters) {
-    bool back = false;
-    while (!back) {
-        cout << "\n" << BOLD << "  ===== BESTIARY =====" << RESET << "\n  1. List by ID\n  2. List by strength\n"
-             << "  3. Add monster\n  4. Search by ID\n  5. Update monster\n  6. Delete monster\n  7. Back\n";
-        int choice = getValidInt("  Choice: ", 1, 7);
-        if (choice == 1) { bubbleSortMonstersById(monsters); printMonsterTable(monsters); }
-        else if (choice == 2) { insertionSortMonstersByStrength(monsters); printMonsterTable(monsters); }
-        else if (choice == 3) {
-            int id = getValidInt("  New monster ID (1-9999): ", 1, 9999);
-            bubbleSortMonstersById(monsters);
-            if (binarySearchMonsterById(monsters, id) != -1) {
-                cout << RED << "  A monster with ID " << id << " already exists." << RESET << endl;
-                continue;
-            }
-            string name = getValidString("  Name: ");
-            int hp = getValidInt("  HP (1-500): ", 1, 500);
-            int atk = getValidInt("  Attack (1-100): ", 1, 100);
-            int reward = getValidInt("  Gold reward (0-500): ", 0, 500);
-            monsters.push_back(makeMonster(id, name, hp, atk, reward));
-            bubbleSortMonstersById(monsters);
-            if (saveMonsters(monsters)) cout << GREEN << "  Monster added and saved." << RESET << endl;
-        } else if (choice >= 4 && choice <= 6) {
-            int id = getValidInt("  Monster ID: ", 1, 9999);
-            bubbleSortMonstersById(monsters);
-            int idx = binarySearchMonsterById(monsters, id);
-            if (idx == -1) { cout << YELLOW << "  No monster with ID " << id << "." << RESET << endl; continue; }
-            if (choice == 4) {
-                vector<Monster> one(1, monsters[idx]);
-                printMonsterTable(one);
-            } else if (choice == 5) {
-                monsters[idx].name = getValidString("  New name: ");
-                monsters[idx].hp = getValidInt("  New HP (1-500): ", 1, 500);
-                monsters[idx].attack = getValidInt("  New attack (1-100): ", 1, 100);
-                monsters[idx].reward = getValidInt("  New reward (0-500): ", 0, 500);
-                if (saveMonsters(monsters)) cout << GREEN << "  Monster updated and saved." << RESET << endl;
-            } else if (monsters.size() == 1) {
-                cout << RED << "  Cannot delete the last monster." << RESET << endl;
-            } else if (getYesNo("  Delete " + monsters[idx].name + "?")) {
-                monsters.erase(monsters.begin() + idx);
-                if (saveMonsters(monsters)) cout << GREEN << "  Monster deleted and saved." << RESET << endl;
-            }
-        } else back = true;
+    for (int i = 0; i < (int)list.size(); i++)
+    {
+        cout << "  " << left;
+        cout << setw(6) << list[i].id;
+        cout << setw(28) << list[i].name;
+        cout << setw(7) << list[i].hp;
+        cout << setw(8) << list[i].attack;
+        cout << setw(8) << list[i].reward;
+        cout << monsterStrength(list[i]) << endl;
     }
 }
 
-void hallOfFameMenu(vector<ScoreRecord>& scores) {
+void printScoreTable(const vector<ScoreRecord>& list)
+{
+    cout << "\n  " << left;
+    cout << setw(4) << "#";
+    cout << setw(16) << "Player";
+    cout << setw(7) << "Gold";
+    cout << setw(8) << "Turns";
+    cout << setw(10) << "Level";
+    cout << "Result" << endl;
+    cout << "  " << string(55, '-') << endl;
+
+    for (int i = 0; i < (int)list.size(); i++)
+    {
+        cout << "  " << left;
+        cout << setw(4) << i + 1;
+        cout << setw(16) << list[i].name;
+        cout << setw(7) << list[i].gold;
+        cout << setw(8) << list[i].turns;
+        cout << setw(10) << difficultyName((Difficulty)list[i].difficulty);
+        cout << list[i].result << endl;
+    }
+}
+
+// Sorts first because binarySearchMonsterById needs a sorted list (duplicate-ID check).
+void addMonster(vector<Monster>& monsters)
+{
+    int id = getValidInt("  New monster ID (1-9999): ", 1, 9999);
+    bubbleSortMonstersById(monsters);
+    if (binarySearchMonsterById(monsters, id) != -1)
+    {
+        cout << RED << "  A monster with ID " << id << " already exists." << RESET << endl;
+        return;
+    }
+    string name = getValidString("  Name: ");
+    int hp = getValidInt("  HP (1-500): ", 1, 500);
+    int attack = getValidInt("  Attack (1-100): ", 1, 100);
+    int reward = getValidInt("  Gold reward (0-500): ", 0, 500);
+
+    monsters.push_back(makeMonster(id, name, hp, attack, reward));
+    bubbleSortMonstersById(monsters);
+    if (saveMonsters(monsters))
+    {
+        cout << GREEN << "  Monster added and saved." << RESET << endl;
+    }
+}
+
+void updateMonster(vector<Monster>& monsters, int index)
+{
+    monsters[index].name = getValidString("  New name: ");
+    monsters[index].hp = getValidInt("  New HP (1-500): ", 1, 500);
+    monsters[index].attack = getValidInt("  New attack (1-100): ", 1, 100);
+    monsters[index].reward = getValidInt("  New reward (0-500): ", 0, 500);
+    if (saveMonsters(monsters))
+    {
+        cout << GREEN << "  Monster updated and saved." << RESET << endl;
+    }
+}
+
+void deleteMonster(vector<Monster>& monsters, int index)
+{
+    if (monsters.size() == 1)
+    {
+        cout << RED << "  Cannot delete the last monster." << RESET << endl;
+        return;
+    }
+    if (getYesNo("  Delete " + monsters[index].name + "?"))
+    {
+        monsters.erase(monsters.begin() + index);
+        if (saveMonsters(monsters))
+        {
+            cout << GREEN << "  Monster deleted and saved." << RESET << endl;
+        }
+    }
+}
+
+// choices 4, 5 and 6: find a monster by ID (binary search), then show/update/delete it
+// Choices 4, 5, 6 all begin the same way: find the monster by ID with binary search.
+void monsterByIdAction(vector<Monster>& monsters, int choice)
+{
+    int id = getValidInt("  Monster ID: ", 1, 9999);
+    bubbleSortMonstersById(monsters);
+    int index = binarySearchMonsterById(monsters, id);
+    if (index == -1)
+    {
+        cout << YELLOW << "  No monster with ID " << id << "." << RESET << endl;
+        return;
+    }
+
+    if (choice == 4)
+    {
+        vector<Monster> one;
+        one.push_back(monsters[index]);
+        printMonsterTable(one);
+    }
+    else if (choice == 5)
+    {
+        updateMonster(monsters, index);
+    }
+    else
+    {
+        deleteMonster(monsters, index);
+    }
+}
+
+// Menu loop: show options, read a valid choice, call the matching function, repeat until Back.
+void bestiaryMenu(vector<Monster>& monsters)
+{
     bool back = false;
-    while (!back) {
-        cout << "\n" << BOLD << "  ===== HALL OF FAME =====" << RESET << "\n  1. View by gold (highest first)\n"
-             << "  2. View by turns (fewest first)\n  3. Search by player name\n  4. Delete an entry\n  5. Back\n";
+    while (!back)
+    {
+        cout << "\n" << BOLD << "  ===== BESTIARY =====" << RESET << endl;
+        cout << "  1. List by ID" << endl;
+        cout << "  2. List by strength" << endl;
+        cout << "  3. Add monster" << endl;
+        cout << "  4. Search by ID" << endl;
+        cout << "  5. Update monster" << endl;
+        cout << "  6. Delete monster" << endl;
+        cout << "  7. Back" << endl;
+        int choice = getValidInt("  Choice: ", 1, 7);
+
+        if (choice == 1)
+        {
+            bubbleSortMonstersById(monsters);
+            printMonsterTable(monsters);
+        }
+        else if (choice == 2)
+        {
+            insertionSortMonstersByStrength(monsters);
+            printMonsterTable(monsters);
+        }
+        else if (choice == 3)
+        {
+            addMonster(monsters);
+        }
+        else if (choice == 7)
+        {
+            back = true;
+        }
+        else
+        {
+            monsterByIdAction(monsters, choice);
+        }
+    }
+}
+
+void searchScores(const vector<ScoreRecord>& scores)
+{
+    string name = getValidString("  Player name (or part of it): ");
+    vector<ScoreRecord> found;
+
+    int index = linearSearchScoresByName(scores, name, 0);
+    while (index != -1)
+    {
+        found.push_back(scores[index]);
+        index = linearSearchScoresByName(scores, name, index + 1);
+    }
+
+    if (found.empty())
+    {
+        cout << YELLOW << "  No scores found for \"" << name << "\"." << RESET << endl;
+    }
+    else
+    {
+        printScoreTable(found);
+    }
+}
+
+void deleteScore(vector<ScoreRecord>& scores)
+{
+    if (scores.empty())
+    {
+        cout << YELLOW << "  No scores to delete." << RESET << endl;
+        return;
+    }
+    printScoreTable(scores);
+    int number = getValidInt("  Entry # to delete (0 = cancel): ", 0, (int)scores.size());
+    if (number == 0)
+    {
+        return;
+    }
+    if (getYesNo("  Delete entry of " + scores[number - 1].name + "?"))
+    {
+        scores.erase(scores.begin() + (number - 1));
+        if (saveScores(scores))
+        {
+            cout << GREEN << "  Entry deleted and saved." << RESET << endl;
+        }
+    }
+}
+
+void hallOfFameMenu(vector<ScoreRecord>& scores)
+{
+    bool back = false;
+    while (!back)
+    {
+        cout << "\n" << BOLD << "  ===== HALL OF FAME =====" << RESET << endl;
+        cout << "  1. View by gold (highest first)" << endl;
+        cout << "  2. View by turns (fewest first)" << endl;
+        cout << "  3. Search by player name" << endl;
+        cout << "  4. Delete an entry" << endl;
+        cout << "  5. Back" << endl;
         int choice = getValidInt("  Choice: ", 1, 5);
-        if (choice == 1) { bubbleSortScoresByGold(scores); printScoreTable(scores); }
-        else if (choice == 2) { insertionSortScoresByTurns(scores); printScoreTable(scores); }
-        else if (choice == 3) {
-            string name = getValidString("  Player name (or part of it): ");
-            vector<ScoreRecord> found;
-            for (int i = linearSearchScoresByName(scores, name, 0); i != -1; i = linearSearchScoresByName(scores, name, i + 1))
-                found.push_back(scores[i]);
-            if (found.empty()) cout << YELLOW << "  No scores found for \"" << name << "\"." << RESET << endl;
-            else printScoreTable(found);
-        } else if (choice == 4) {
-            if (scores.empty()) { cout << YELLOW << "  No scores to delete." << RESET << endl; continue; }
+
+        if (choice == 1)
+        {
+            bubbleSortScoresByGold(scores);
             printScoreTable(scores);
-            int num = getValidInt("  Entry # to delete (0 = cancel): ", 0, (int)scores.size());
-            if (num != 0 && getYesNo("  Delete entry of " + scores[num - 1].name + "?")) {
-                scores.erase(scores.begin() + (num - 1));
-                if (saveScores(scores)) cout << GREEN << "  Entry deleted and saved." << RESET << endl;
-            }
-        } else back = true;
+        }
+        else if (choice == 2)
+        {
+            insertionSortScoresByTurns(scores);
+            printScoreTable(scores);
+        }
+        else if (choice == 3)
+        {
+            searchScores(scores);
+        }
+        else if (choice == 4)
+        {
+            deleteScore(scores);
+        }
+        else
+        {
+            back = true;
+        }
     }
 }
 
@@ -531,106 +1048,258 @@ void hallOfFameMenu(vector<ScoreRecord>& scores) {
 //  SECTION 4 : YAMNA KHAN AFRIDI (2602971)
 //  Map Studio: validation, preview, search, create / edit / delete maps
 // ============================================================================
-bool isValidTile(char t) {
-    return t == WALL || t == FLOOR || t == START || t == EXIT || t == TRAP || t == GOLD || t == POTION || t == MONSTER;
+// Only the eight characters of the TileType enum are allowed in a map.
+bool isValidTile(char t)
+{
+    return t == WALL || t == FLOOR || t == START || t == EXIT ||
+           t == TRAP || t == GOLD || t == POTION || t == MONSTER;
 }
 
-// STUDY NOTE - a map is playable if: size is legal, only known tiles, exactly one S and one E, and the exit can be
-// reached. Reachability uses a flood fill: start at S, visit every neighbouring non-wall cell (up/down/left/right),
-// mark visited cells in a second grid ('seen'), and see whether E gets visited. The two vectors qr/qc act as
-// a queue of cells still to visit. 'string& reason' is a REFERENCE parameter: the function writes the error text
-// back into the caller's variable.
-bool validateMapPlayable(const DungeonMap& m, string& reason) {
-    if (m.rows < 5 || m.rows > 20 || m.cols < 5 || m.cols > 40) {
+// checks size, tiles, one S, one E, then BFS flood fill from S must reach E
+// 'reason' is a reference so the function can send an error message back
+// BFS flood fill: start at S and spread to every non-wall neighbour; the map is playable only if E is reached.
+// 'string& reason' is pass-by-reference: the function writes the error message into the caller's variable.
+bool validateMapPlayable(const DungeonMap& m, string& reason)
+{
+    if (m.rows < 5 || m.rows > 20 || m.cols < 5 || m.cols > 40)
+    {
         reason = "Size must be 5-20 rows and 5-40 columns.";
         return false;
     }
-    int starts = 0, exits = 0, sr = 0, sc = 0;
-    for (int r = 0; r < m.rows; r++) {
-        for (int c = 0; c < m.cols; c++) {
+
+    int starts = 0;
+    int exits = 0;
+    int startRow = 0;
+    int startCol = 0;
+    for (int r = 0; r < m.rows; r++)
+    {
+        for (int c = 0; c < m.cols; c++)
+        {
             char t = m.grid[r][c];
-            if (!isValidTile(t)) { reason = string("Unknown tile '") + t + "' found."; return false; }
-            if (t == START) { starts++; sr = r; sc = c; }
-            if (t == EXIT) exits++;
+            if (!isValidTile(t))
+            {
+                reason = string("Unknown tile '") + t + "' found.";
+                return false;
+            }
+            if (t == START)
+            {
+                starts++;
+                startRow = r;
+                startCol = c;
+            }
+            if (t == EXIT)
+            {
+                exits++;
+            }
         }
     }
-    if (starts != 1 || exits != 1) { reason = "Map needs exactly one S and one E."; return false; }
-    // flood fill from S: visit every non-wall neighbour; queue kept in two vectors
-    char** seen = allocateGrid(m.rows, m.cols);
-    vector<int> qr(1, sr), qc(1, sc);
-    seen[sr][sc] = 'x';
-    int dr[4] = { -1, 1, 0, 0 }, dc[4] = { 0, 0, -1, 1 };
+    if (starts != 1 || exits != 1)
+    {
+        reason = "Map needs exactly one S and one E.";
+        return false;
+    }
+
+    // 'visited' is a char** grid made with new[]; 'x' marks a tile we already queued.
+    // BFS flood fill: the queue is two vectors (rows and columns), 'head' walks along them
+    char** visited = allocateGrid(m.rows, m.cols);
+    vector<int> queueRow;
+    vector<int> queueCol;
+    queueRow.push_back(startRow);
+    queueCol.push_back(startCol);
+    visited[startRow][startCol] = 'x';
+
+    int moveRow[4] = { -1, 1, 0, 0 };
+    int moveCol[4] = { 0, 0, -1, 1 };
     bool reached = false;
-    for (int head = 0; head < (int)qr.size(); head++) {
-        if (m.grid[qr[head]][qc[head]] == EXIT) reached = true;
-        for (int d = 0; d < 4; d++) {
-            int nr = qr[head] + dr[d], nc = qc[head] + dc[d];
-            if (nr < 0 || nr >= m.rows || nc < 0 || nc >= m.cols) continue;
-            if (m.grid[nr][nc] == WALL || seen[nr][nc] == 'x') continue;
-            seen[nr][nc] = 'x';
-            qr.push_back(nr);
-            qc.push_back(nc);
+
+    for (int head = 0; head < (int)queueRow.size(); head++)
+    {
+        int r = queueRow[head];
+        int c = queueCol[head];
+        if (m.grid[r][c] == EXIT)
+        {
+            reached = true;
+        }
+        for (int d = 0; d < 4; d++)
+        {
+            int newRow = r + moveRow[d];
+            int newCol = c + moveCol[d];
+            if (newRow >= 0 && newRow < m.rows && newCol >= 0 && newCol < m.cols)
+            {
+                if (m.grid[newRow][newCol] != WALL && visited[newRow][newCol] != 'x')
+                {
+                    visited[newRow][newCol] = 'x';
+                    queueRow.push_back(newRow);
+                    queueCol.push_back(newCol);
+                }
+            }
         }
     }
-    freeGrid(seen, m.rows);
-    reason = reached ? "OK" : "Exit E cannot be reached from start S.";
-    return reached;
+    freeGrid(visited, m.rows);
+
+    if (!reached)
+    {
+        reason = "Exit E cannot be reached from start S.";
+        return false;
+    }
+    reason = "OK";
+    return true;
 }
 
-// STUDY NOTE - prints the grid with row/column numbers (columns shown as digit mod 10) so the user can
-// pick exact coordinates when editing a tile.
-void displayMapPreview(const DungeonMap& m) {
-    cout << "\n  Map: " << BOLD << m.name << RESET << " (" << m.rows << "x" << m.cols << ")\n     ";
-    for (int c = 0; c < m.cols; c++) cout << c % 10;
+// Picks a colour string for a tile character.
+string previewColor(char t)
+{
+    if (t == WALL)
+    {
+        return GREY;
+    }
+    if (t == TRAP)
+    {
+        return RED;
+    }
+    if (t == GOLD)
+    {
+        return YELLOW;
+    }
+    if (t == POTION)
+    {
+        return GREEN;
+    }
+    if (t == MONSTER)
+    {
+        return MAGENTA;
+    }
+    if (t == START || t == EXIT)
+    {
+        return CYAN;
+    }
+    return RESET;
+}
+
+void displayMapPreview(const DungeonMap& m)
+{
+    cout << "\n  Map: " << BOLD << m.name << RESET;
+    cout << " (" << m.rows << "x" << m.cols << ")" << endl;
+
+    cout << "     ";
+    for (int c = 0; c < m.cols; c++)
+    {
+        cout << c % 10;
+    }
     cout << endl;
-    for (int r = 0; r < m.rows; r++) {
+
+    for (int r = 0; r < m.rows; r++)
+    {
         cout << "  " << setw(2) << r << " ";
-        for (int c = 0; c < m.cols; c++) {
-            char t = m.grid[r][c];
-            string color = RESET;
-            if (t == WALL) color = GREY;
-            else if (t == TRAP) color = RED;
-            else if (t == GOLD) color = YELLOW;
-            else if (t == POTION) color = GREEN;
-            else if (t == MONSTER) color = MAGENTA;
-            else if (t == START || t == EXIT) color = CYAN;
-            cout << color << t << RESET;
+        for (int c = 0; c < m.cols; c++)
+        {
+            cout << previewColor(m.grid[r][c]) << m.grid[r][c] << RESET;
         }
         cout << endl;
     }
 }
 
-int linearSearchMapByName(const vector<DungeonMap>& maps, const string& name, int startIndex) {
+// linear search: first map at or after startIndex whose name contains the text
+// Linear search again: case-insensitive 'contains' match on the map name.
+int linearSearchMapByName(const vector<DungeonMap>& maps, string name, int startIndex)
+{
     string target = toLowerText(name);
     for (int i = startIndex; i < (int)maps.size(); i++)
-        if (toLowerText(maps[i].name).find(target) != string::npos) return i;
+    {
+        if (toLowerText(maps[i].name).find(target) != string::npos)
+        {
+            return i;
+        }
+    }
     return -1;
 }
 
-// STUDY NOTE - safe editing: copyGrid makes a backup, we apply the change, then validate. If the map would
-// become unplayable we free the edited grid and restore the backup (undo). Placing S or E moves the old one.
-void editMapTiles(DungeonMap& m, const vector<DungeonMap>& allMaps) {
+void listMapNames(const vector<DungeonMap>& maps)
+{
+    for (int i = 0; i < (int)maps.size(); i++)
+    {
+        cout << "  " << i + 1 << ". " << maps[i].name << endl;
+    }
+}
+
+// Runs the BFS check on each map and shows 'playable' or the reason it is not. setw(30) fits long names.
+void listMapsWithStatus(const vector<DungeonMap>& maps)
+{
+    for (int i = 0; i < (int)maps.size(); i++)
+    {
+        string reason;
+        bool playable = validateMapPlayable(maps[i], reason);
+
+        cout << "  " << i + 1 << ". " << left << setw(30) << maps[i].name;
+        cout << maps[i].rows << "x" << maps[i].cols << "  ";
+        if (playable)
+        {
+            cout << GREEN << "playable" << RESET << endl;
+        }
+        else
+        {
+            cout << RED << reason << RESET << endl;
+        }
+    }
+    int pick = getValidInt("  Map number to preview (0 = none): ", 0, (int)maps.size());
+    if (pick != 0)
+    {
+        displayMapPreview(maps[pick - 1]);
+    }
+}
+
+// changes one tile; the change is undone from a backup if the map stops being playable
+// Safe editing: copy the grid as a backup, change the tile, run the BFS check, and restore the backup if it fails.
+void editMapTiles(DungeonMap& m, const vector<DungeonMap>& allMaps)
+{
     bool again = true;
-    while (again) {
+    while (again)
+    {
         displayMapPreview(m);
-        int r = getValidInt("  Row to edit: ", 0, m.rows - 1);
-        int c = getValidInt("  Column to edit: ", 0, m.cols - 1);
-        char tile = getValidString("  New tile (# . S E T G P M): ")[0];
-        if (tile >= 'a' && tile <= 'z') tile = tile - 32;
-        if (!isValidTile(tile)) {
+        int row = getValidInt("  Row to edit: ", 0, m.rows - 1);
+        int col = getValidInt("  Column to edit: ", 0, m.cols - 1);
+        string text = getValidString("  New tile (# . S E T G P M): ");
+        char tile = text[0];
+        if (tile >= 'a' && tile <= 'z')
+        {
+            tile = tile - 32;
+        }
+
+        if (!isValidTile(tile))
+        {
             cout << RED << "  '" << tile << "' is not a valid tile." << RESET << endl;
-        } else {
+        }
+        else
+        {
             char** backup = copyGrid(m.grid, m.rows, m.cols);
-            if (tile == START || tile == EXIT)      // only one S / E allowed: move the old one
-                for (int i = 0; i < m.rows; i++)
-                    for (int j = 0; j < m.cols; j++)
-                        if (m.grid[i][j] == tile) m.grid[i][j] = FLOOR;
-            m.grid[r][c] = tile;
+
+            // only one S and one E are allowed, so remove the old one first
+            if (tile == START || tile == EXIT)
+            {
+                for (int r = 0; r < m.rows; r++)
+                {
+                    for (int c = 0; c < m.cols; c++)
+                    {
+                        if (m.grid[r][c] == tile)
+                        {
+                            m.grid[r][c] = FLOOR;
+                        }
+                    }
+                }
+            }
+            m.grid[row][col] = tile;
+
             string reason;
-            if (validateMapPlayable(m, reason)) {
+            if (validateMapPlayable(m, reason))
+            {
                 freeGrid(backup, m.rows);
-                if (saveMaps(allMaps)) cout << GREEN << "  Tile changed and saved." << RESET << endl;
-            } else {
+                if (saveMaps(allMaps))
+                {
+                    cout << GREEN << "  Tile changed and saved." << RESET << endl;
+                }
+            }
+            else
+            {
                 freeGrid(m.grid, m.rows);
                 m.grid = backup;
                 cout << RED << "  Change rejected: " << reason << RESET << endl;
@@ -640,61 +1309,131 @@ void editMapTiles(DungeonMap& m, const vector<DungeonMap>& allMaps) {
     }
 }
 
-void listMapNames(const vector<DungeonMap>& maps) {
-    for (int i = 0; i < (int)maps.size(); i++) cout << "  " << i + 1 << ". " << maps[i].name << endl;
+// New maps start with a wall border, S at the top-left corner inside and E at the bottom-right inside.
+void createMap(vector<DungeonMap>& maps)
+{
+    string name = getValidString("  New map name: ");
+    int found = linearSearchMapByName(maps, name, 0);
+    if (found != -1 && toLowerText(maps[found].name) == toLowerText(name))
+    {
+        cout << RED << "  A map with that name already exists." << RESET << endl;
+        return;
+    }
+    int rows = getValidInt("  Rows (5-20): ", 5, 20);
+    int cols = getValidInt("  Columns (5-40): ", 5, 40);
+
+    DungeonMap m;
+    m.name = name;
+    m.rows = rows;
+    m.cols = cols;
+    m.grid = allocateGrid(rows, cols);
+    for (int r = 0; r < rows; r++)
+    {
+        for (int c = 0; c < cols; c++)
+        {
+            if (r == 0 || c == 0 || r == rows - 1 || c == cols - 1)
+            {
+                m.grid[r][c] = WALL;
+            }
+        }
+    }
+    m.grid[1][1] = START;
+    m.grid[rows - 2][cols - 2] = EXIT;
+    maps.push_back(m);
+
+    if (saveMaps(maps))
+    {
+        cout << GREEN << "  Map created and saved." << RESET << endl;
+    }
+    if (getYesNo("  Edit its tiles now?"))
+    {
+        editMapTiles(maps[maps.size() - 1], maps);
+    }
 }
 
-void mapStudioMenu(vector<DungeonMap>& maps) {
+void searchMaps(const vector<DungeonMap>& maps)
+{
+    string name = getValidString("  Map name (or part of it): ");
+    int index = linearSearchMapByName(maps, name, 0);
+    if (index == -1)
+    {
+        cout << YELLOW << "  No map found." << RESET << endl;
+    }
+    while (index != -1)
+    {
+        displayMapPreview(maps[index]);
+        index = linearSearchMapByName(maps, name, index + 1);
+    }
+}
+
+void deleteMap(vector<DungeonMap>& maps)
+{
+    if (maps.size() <= 1)
+    {
+        cout << RED << "  Cannot delete the last map." << RESET << endl;
+        return;
+    }
+    listMapNames(maps);
+    int pick = getValidInt("  Map number to delete (0 = cancel): ", 0, (int)maps.size());
+    if (pick == 0)
+    {
+        return;
+    }
+    if (getYesNo("  Delete " + maps[pick - 1].name + "?"))
+    {
+        freeGrid(maps[pick - 1].grid, maps[pick - 1].rows);
+        maps.erase(maps.begin() + (pick - 1));
+        if (saveMaps(maps))
+        {
+            cout << GREEN << "  Map deleted and saved." << RESET << endl;
+        }
+    }
+}
+
+// Map Studio menu: each choice calls one small function.
+void mapStudioMenu(vector<DungeonMap>& maps)
+{
     bool back = false;
-    while (!back) {
-        cout << "\n" << BOLD << "  ===== MAP STUDIO =====" << RESET << "\n  1. List maps\n  2. Create map\n"
-             << "  3. Edit tile\n  4. Search by name\n  5. Delete map\n  6. Back\n";
+    while (!back)
+    {
+        cout << "\n" << BOLD << "  ===== MAP STUDIO =====" << RESET << endl;
+        cout << "  1. List maps" << endl;
+        cout << "  2. Create map" << endl;
+        cout << "  3. Edit tile" << endl;
+        cout << "  4. Search by name" << endl;
+        cout << "  5. Delete map" << endl;
+        cout << "  6. Back" << endl;
         int choice = getValidInt("  Choice: ", 1, 6);
-        if (choice == 1) {
-            for (int i = 0; i < (int)maps.size(); i++) {
-                string reason;
-                bool ok = validateMapPlayable(maps[i], reason);
-                cout << "  " << i + 1 << ". " << left << setw(20) << maps[i].name << maps[i].rows << "x" << maps[i].cols
-                     << "  " << (ok ? GREEN + "playable" : RED + reason) << RESET << endl;
-            }
-            int pick = getValidInt("  Map number to preview (0 = none): ", 0, (int)maps.size());
-            if (pick != 0) displayMapPreview(maps[pick - 1]);
-        } else if (choice == 2) {
-            string name = getValidString("  New map name: ");
-            int found = linearSearchMapByName(maps, name, 0);
-            if (found != -1 && toLowerText(maps[found].name) == toLowerText(name)) {
-                cout << RED << "  A map with that name already exists." << RESET << endl;
-                continue;
-            }
-            int rows = getValidInt("  Rows (5-20): ", 5, 20), cols = getValidInt("  Columns (5-40): ", 5, 40);
-            DungeonMap m = { name, rows, cols, allocateGrid(rows, cols) };
-            for (int r = 0; r < rows; r++)
-                for (int c = 0; c < cols; c++)
-                    if (r == 0 || c == 0 || r == rows - 1 || c == cols - 1) m.grid[r][c] = WALL;
-            m.grid[1][1] = START;
-            m.grid[rows - 2][cols - 2] = EXIT;
-            maps.push_back(m);
-            if (saveMaps(maps)) cout << GREEN << "  Map created and saved." << RESET << endl;
-            if (getYesNo("  Edit its tiles now?")) editMapTiles(maps[maps.size() - 1], maps);
-        } else if (choice == 3) {
+
+        if (choice == 1)
+        {
+            listMapsWithStatus(maps);
+        }
+        else if (choice == 2)
+        {
+            createMap(maps);
+        }
+        else if (choice == 3)
+        {
             listMapNames(maps);
             int pick = getValidInt("  Map number (0 = cancel): ", 0, (int)maps.size());
-            if (pick != 0) editMapTiles(maps[pick - 1], maps);
-        } else if (choice == 4) {
-            string name = getValidString("  Map name (or part of it): ");
-            int idx = linearSearchMapByName(maps, name, 0);
-            if (idx == -1) cout << YELLOW << "  No map found." << RESET << endl;
-            for (; idx != -1; idx = linearSearchMapByName(maps, name, idx + 1)) displayMapPreview(maps[idx]);
-        } else if (choice == 5) {
-            if (maps.size() <= 1) { cout << RED << "  Cannot delete the last map." << RESET << endl; continue; }
-            listMapNames(maps);
-            int pick = getValidInt("  Map number to delete (0 = cancel): ", 0, (int)maps.size());
-            if (pick != 0 && getYesNo("  Delete " + maps[pick - 1].name + "?")) {
-                freeGrid(maps[pick - 1].grid, maps[pick - 1].rows);
-                maps.erase(maps.begin() + (pick - 1));
-                if (saveMaps(maps)) cout << GREEN << "  Map deleted and saved." << RESET << endl;
+            if (pick != 0)
+            {
+                editMapTiles(maps[pick - 1], maps);
             }
-        } else back = true;
+        }
+        else if (choice == 4)
+        {
+            searchMaps(maps);
+        }
+        else if (choice == 5)
+        {
+            deleteMap(maps);
+        }
+        else
+        {
+            back = true;
+        }
     }
 }
 
@@ -702,235 +1441,482 @@ void mapStudioMenu(vector<DungeonMap>& maps) {
 //  SECTION 1 (PART B) : AALIYAN AMJAD (2603005)
 //  Combat, game screen, gameplay loop, how-to-play and main menu
 // ============================================================================
-// STUDY NOTE - FUNCTION OVERLOADING: two functions share the name performAttack but have different parameter
-// lists. The compiler picks by the arguments:  performAttack(hero, m)  -> normal attack,
-// performAttack(hero, m, 6) -> heavy attack. PASS BY REFERENCE (&): the function works on the ORIGINAL monster,
-// so m.hp -= damage really lowers the caller's monster. Without & it would damage a throw-away copy.
-int performAttack(Hero& hero, Monster& m) {
+
+// FUNCTION OVERLOADING: two functions share the name performAttack but have different parameters.
+// The compiler picks one from the argument list. Both take Hero& / Monster& by reference so the real HP changes.
+// overloaded performAttack #1: normal attack
+int performAttack(Hero& hero, Monster& m)
+{
     int damage = hero.attack + rand() % 6;
-    m.hp -= damage;
+    m.hp = m.hp - damage;
     return damage;
 }
 
-// STUDY NOTE - the heavy version: 35% chance to miss (returns 0) but adds heavyBonus damage when it lands.
-int performAttack(Hero& hero, Monster& m, int heavyBonus) {
-    if (rand() % 100 < 35) return 0;              // heavy swing can miss
+// overloaded performAttack #2: heavy attack (extra damage, 35% chance to miss)
+int performAttack(Hero& hero, Monster& m, int heavyBonus)
+{
+    if (rand() % 100 < 35)
+    {
+        return 0;
+    }
     int damage = hero.attack + heavyBonus + rand() % 6;
-    m.hp -= damage;
+    m.hp = m.hp - damage;
     return damage;
 }
 
-void drinkPotion(Hero& hero) {
+void drinkPotion(Hero& hero)
+{
     hero.potions--;
-    hero.hp += 30;
-    if (hero.hp > hero.maxHp) hero.hp = hero.maxHp;
+    hero.hp = hero.hp + 30;
+    if (hero.hp > hero.maxHp)
+    {
+        hero.hp = hero.maxHp;
+    }
 }
 
 // returns 1 = hero won, 0 = hero died, 2 = hero fled
-// STUDY NOTE - turn-based fight loop. Hero acts, then the monster hits back, until someone reaches 0 HP.
-// Return codes: 1 won, 0 died, 2 fled. The hero is passed by reference so HP/gold changes stay after the fight.
-int runCombat(Hero& hero, Monster& m) {
-    cout << "\n  " << MAGENTA << BOLD << m.name << " blocks your path!" << RESET
-         << " (HP " << m.hp << ", ATK " << m.attack << ")" << endl;
-    while (hero.hp > 0 && m.hp > 0) {
-        cout << "\n  " << hero.name << " HP " << hero.hp << "/" << hero.maxHp << "   |   " << m.name << " HP " << m.hp
-             << "\n  1. Attack  2. Heavy attack (may miss)  3. Potion (" << hero.potions << ")  4. Flee\n";
-        int choice = getValidInt("  Action: ", 1, 4), damage = 0;
-        if (choice == 1) {
-            damage = performAttack(hero, m);
+// Turn-based fight loop: hero acts, then the monster hits back (attack minus 0-2, at least 1).
+int runCombat(Hero& hero, Monster& m)
+{
+    cout << "\n  " << MAGENTA << BOLD << m.name << " blocks your path!" << RESET;
+    cout << " (HP " << m.hp << ", ATK " << m.attack << ")" << endl;
+
+    while (hero.hp > 0 && m.hp > 0)
+    {
+        cout << "\n  " << hero.name << " HP " << hero.hp << "/" << hero.maxHp;
+        cout << "   |   " << m.name << " HP " << m.hp << endl;
+        cout << "  1. Attack  2. Heavy attack (may miss)  3. Potion (" << hero.potions << ")  4. Flee" << endl;
+        int choice = getValidInt("  Action: ", 1, 4);
+
+        if (choice == 1)
+        {
+            int damage = performAttack(hero, m);
             cout << "  You strike for " << GREEN << damage << RESET << " damage." << endl;
-        } else if (choice == 2) {
-            damage = performAttack(hero, m, 6);
-            if (damage == 0) cout << "  " << YELLOW << "Your heavy swing misses!" << RESET << endl;
-            else cout << "  Heavy blow lands for " << GREEN << damage << RESET << " damage!" << endl;
-        } else if (choice == 3) {
-            if (hero.potions <= 0) { cout << "  " << YELLOW << "No potions left." << RESET << endl; continue; }
+        }
+        else if (choice == 2)
+        {
+            int damage = performAttack(hero, m, 6);
+            if (damage == 0)
+            {
+                cout << "  " << YELLOW << "Your heavy swing misses!" << RESET << endl;
+            }
+            else
+            {
+                cout << "  Heavy blow lands for " << GREEN << damage << RESET << " damage!" << endl;
+            }
+        }
+        else if (choice == 3)
+        {
+            if (hero.potions <= 0)
+            {
+                cout << "  " << YELLOW << "No potions left." << RESET << endl;
+                continue;
+            }
             drinkPotion(hero);
             cout << "  You drink a potion (+30 HP)." << endl;
-        } else if (rand() % 100 < 50) {
-            cout << "  " << YELLOW << "You escape back the way you came." << RESET << endl;
-            return 2;
-        } else cout << "  " << RED << "You fail to flee!" << RESET << endl;
+        }
+        else
+        {
+            if (rand() % 100 < 50)
+            {
+                cout << "  " << YELLOW << "You escape back the way you came." << RESET << endl;
+                return 2;
+            }
+            cout << "  " << RED << "You fail to flee!" << RESET << endl;
+        }
+
         hero.turns++;
-        if (m.hp <= 0) break;
-        int hit = m.attack - rand() % 3;
-        if (hit < 1) hit = 1;
-        hero.hp -= hit;
-        cout << "  " << m.name << " hits you for " << RED << hit << RESET << "." << endl;
+        if (m.hp > 0)
+        {
+            int hit = m.attack - rand() % 3;
+            if (hit < 1)
+            {
+                hit = 1;
+            }
+            hero.hp = hero.hp - hit;
+            cout << "  " << m.name << " hits you for " << RED << hit << RESET << "." << endl;
+        }
     }
-    if (hero.hp <= 0) return 0;
-    hero.gold += m.reward;
+
+    if (hero.hp <= 0)
+    {
+        return 0;
+    }
+    hero.gold = hero.gold + m.reward;
     hero.kills++;
     cout << "\n  " << GREEN << m.name << " is defeated! +" << m.reward << " gold." << RESET << endl;
     return 1;
 }
 
-// STUDY NOTE - maps a tile character to its colour code so each tile type has its own colour.
-string tileColor(char t) {
-    if (t == WALL) return GREY;
-    if (t == TRAP) return RED;
-    if (t == GOLD) return YELLOW;
-    if (t == POTION) return GREEN;
-    if (t == MONSTER) return MAGENTA;
-    if (t == START) return BLUE;
-    if (t == EXIT) return CYAN + BOLD;
-    return RESET;
+// Same colours as the map preview, except S is blue and E is bold cyan.
+string tileColor(char t)
+{
+    if (t == START)
+    {
+        return BLUE;
+    }
+    if (t == EXIT)
+    {
+        return CYAN + BOLD;
+    }
+    return previewColor(t);
 }
 
-// STUDY NOTE - redraws the whole screen each move. "\033[2J\033[H" = clear screen + move cursor to top-left.
-// Then: the grid (hero drawn as '@' on top of the tile), a 20-slot HP bar, stats line, controls, and a message.
-// Parameters are 'const &' = passed without copying and the function promises not to change them.
-void drawGameScreen(const DungeonMap& map, const Hero& hero, Difficulty diff, const string& message) {
-    cout << "\033[2J\033[H" << BOLD << "  DUNGEON CRAWLER" << RESET << "  -  " << map.name
-         << "  [" << difficultyName(diff) << "]\n\n";
-    for (int r = 0; r < map.rows; r++) {
+string hpColor(int percent)
+{
+    if (percent <= 25)
+    {
+        return RED;
+    }
+    if (percent <= 50)
+    {
+        return YELLOW;
+    }
+    return GREEN;
+}
+
+// \033[2J clears the screen and \033[H moves the cursor to the top-left, so the map redraws in place.
+void drawGameScreen(const DungeonMap& map, const Hero& hero, Difficulty level, string message)
+{
+    cout << "\033[2J\033[H";
+    cout << BOLD << "  DUNGEON CRAWLER" << RESET << "  -  " << map.name;
+    cout << "  [" << difficultyName(level) << "]\n" << endl;
+
+    for (int r = 0; r < map.rows; r++)
+    {
         cout << "  ";
-        for (int c = 0; c < map.cols; c++) {
-            if (r == hero.row && c == hero.col) cout << YELLOW << BOLD << '@' << RESET << ' ';
-            else cout << tileColor(map.grid[r][c]) << map.grid[r][c] << RESET << ' ';
+        for (int c = 0; c < map.cols; c++)
+        {
+            if (r == hero.row && c == hero.col)
+            {
+                cout << YELLOW << BOLD << '@' << RESET << ' ';
+            }
+            else
+            {
+                cout << tileColor(map.grid[r][c]) << map.grid[r][c] << RESET << ' ';
+            }
         }
         cout << endl;
     }
-    int percent = hero.hp * 100 / hero.maxHp, filled = hero.hp * 20 / hero.maxHp;
-    if (filled < 0) filled = 0;
-    cout << "\n  HP [" << (percent <= 25 ? RED : (percent <= 50 ? YELLOW : GREEN));
-    for (int i = 0; i < 20; i++) cout << (i < filled ? '#' : '-');
-    cout << RESET << "] " << hero.hp << "/" << hero.maxHp << "\n  Gold " << YELLOW << hero.gold << RESET
-         << "   Potions " << hero.potions << "   Kills " << hero.kills << "   Turns " << hero.turns << "\n"
-         << GREY << "  Move W/A/S/D   Drink potion H   Quit Q" << RESET << "\n\n  " << message << endl;
+
+    int percent = hero.hp * 100 / hero.maxHp;
+    int filled = hero.hp * 20 / hero.maxHp;
+    if (filled < 0)
+    {
+        filled = 0;
+    }
+    cout << "\n  HP [" << hpColor(percent);
+    for (int i = 0; i < 20; i++)
+    {
+        if (i < filled)
+        {
+            cout << '#';
+        }
+        else
+        {
+            cout << '-';
+        }
+    }
+    cout << RESET << "] " << hero.hp << "/" << hero.maxHp << endl;
+
+    cout << "  Gold " << YELLOW << hero.gold << RESET;
+    cout << "   Potions " << hero.potions;
+    cout << "   Kills " << hero.kills;
+    cout << "   Turns " << hero.turns << endl;
+    cout << GREY << "  Move W/A/S/D   Drink potion H   Quit Q" << RESET << endl;
+    cout << "\n  " << message << endl;
 }
 
-// STUDY NOTE - main gameplay. Steps: pick map -> validate -> pick difficulty -> make the Hero -> COPY the map
-// grid (so picked-up gold does not change the saved map) -> loop reading keys -> react to the tile we step on:
-// T = trap damage, G = gold, P = potion, M = fight a random monster from the bestiary (scaled by difficulty),
-// E = win. On finish: free the copy, save the score to scores.txt.
-void playGame(vector<DungeonMap>& maps, vector<Monster>& monsters, vector<ScoreRecord>& scores) {
+// asks for the hero name and sets starting HP from the difficulty
+// Hard = less HP: Easy 120, Medium 100, Hard 80.
+Hero createHero(Difficulty level)
+{
+    Hero hero;
+    hero.name = getValidString("  Hero name: ");
+    if (level == EASY)
+    {
+        hero.maxHp = 120;
+    }
+    else if (level == MEDIUM)
+    {
+        hero.maxHp = 100;
+    }
+    else
+    {
+        hero.maxHp = 80;
+    }
+    hero.hp = hero.maxHp;
+    hero.attack = 14;
+    hero.gold = 0;
+    hero.turns = 0;
+    hero.kills = 0;
+    hero.potions = 1;
+    hero.row = 1;
+    hero.col = 1;
+    return hero;
+}
+
+// picks a random monster and makes it stronger on harder levels, then fights it
+// Copies a random monster, scales its HP and attack (100% / 130% / 160%), then fights.
+int fightRandomMonster(Hero& hero, const vector<Monster>& monsters, Difficulty level)
+{
+    Monster m = monsters[rand() % monsters.size()];
+    int percent = 100 + ((int)level - 1) * 30;
+    m.hp = m.hp * percent / 100;
+    m.attack = m.attack * percent / 100;
+    return runCombat(hero, m);
+}
+
+// Main game loop: validate map, choose level, play on a copied grid, read keys with _getch(), save the score.
+void playGame(vector<DungeonMap>& maps, vector<Monster>& monsters, vector<ScoreRecord>& scores)
+{
     cout << "\n" << BOLD << "  ===== CHOOSE YOUR DUNGEON =====" << RESET << endl;
     listMapNames(maps);
     int pick = getValidInt("  Map number: ", 1, (int)maps.size()) - 1;
+
     string reason;
-    if (!validateMapPlayable(maps[pick], reason)) {
+    if (!validateMapPlayable(maps[pick], reason))
+    {
         cout << RED << "  This map is not playable: " << reason << RESET << endl;
         return;
     }
-    cout << "  1. Easy   2. Medium   3. Hard\n";
-    Difficulty diff = (Difficulty)getValidInt("  Difficulty: ", 1, 3);
-    Hero hero = { getValidString("  Hero name: "), 0, 0, 14, 0, 0, 0, 1, 1, 1 };
-    hero.maxHp = (diff == EASY) ? 120 : (diff == MEDIUM) ? 100 : 80;
-    hero.hp = hero.maxHp;
 
-    DungeonMap play = { maps[pick].name, maps[pick].rows, maps[pick].cols, NULL };
-    play.grid = copyGrid(maps[pick].grid, play.rows, play.cols);   // play on a COPY, original map stays safe
+    cout << "  1. Easy   2. Medium   3. Hard" << endl;
+    Difficulty level = (Difficulty)getValidInt("  Difficulty: ", 1, 3);
+    Hero hero = createHero(level);
+
+    // play on a COPY of the grid so the saved map is never changed
+    DungeonMap play;
+    play.name = maps[pick].name;
+    play.rows = maps[pick].rows;
+    play.cols = maps[pick].cols;
+    play.grid = copyGrid(maps[pick].grid, play.rows, play.cols);
     for (int r = 0; r < play.rows; r++)
+    {
         for (int c = 0; c < play.cols; c++)
-            if (play.grid[r][c] == START) { hero.row = r; hero.col = c; }
+        {
+            if (play.grid[r][c] == START)
+            {
+                hero.row = r;
+                hero.col = c;
+            }
+        }
+    }
 
-    string message = "Find the exit (E) alive!", result = "Quit";
+    string message = "Find the exit (E) alive!";
+    string result = "Quit";
     bool running = true;
-    while (running) {
-        drawGameScreen(play, hero, diff, message);
-        // STUDY NOTE - _getch() waits for ONE key and returns it immediately (no Enter, nothing echoed). That makes
-        // real-time WASD movement possible. Lower-case letters are converted to upper case by subtracting 32 (ASCII).
+    while (running)
+    {
+        drawGameScreen(play, hero, level, message);
+        // _getch() returns the key at once with no Enter and no echo.
         char key = (char)_getch();
-        if (key >= 'a' && key <= 'z') key = key - 32;
-        int nr = hero.row, nc = hero.col;
-        if (key == 'W') nr--;
-        else if (key == 'S') nr++;
-        else if (key == 'A') nc--;
-        else if (key == 'D') nc++;
-        else if (key == 'H') {
-            if (hero.potions > 0 && hero.hp < hero.maxHp) { drinkPotion(hero); message = "You drink a potion (+30 HP)."; }
-            else message = "No potion to drink (or HP already full).";
+        if (key >= 'a' && key <= 'z')
+        {
+            key = key - 32;
+        }
+
+        int newRow = hero.row;
+        int newCol = hero.col;
+        if (key == 'W')
+        {
+            newRow--;
+        }
+        else if (key == 'S')
+        {
+            newRow++;
+        }
+        else if (key == 'A')
+        {
+            newCol--;
+        }
+        else if (key == 'D')
+        {
+            newCol++;
+        }
+        else if (key == 'H')
+        {
+            if (hero.potions > 0 && hero.hp < hero.maxHp)
+            {
+                drinkPotion(hero);
+                message = "You drink a potion (+30 HP).";
+            }
+            else
+            {
+                message = "No potion to drink (or HP already full).";
+            }
             continue;
-        } else if (key == 'Q') {
-            if (getYesNo("  Quit this run?")) running = false;
+        }
+        else if (key == 'Q')
+        {
+            if (getYesNo("  Quit this run?"))
+            {
+                running = false;
+            }
             message = "";
             continue;
-        } else { message = "Use W/A/S/D to move."; continue; }
-        if (nr < 0 || nr >= play.rows || nc < 0 || nc >= play.cols || play.grid[nr][nc] == WALL) {
+        }
+        else
+        {
+            message = "Use W/A/S/D to move.";
+            continue;
+        }
+
+        if (newRow < 0 || newRow >= play.rows || newCol < 0 || newCol >= play.cols ||
+            play.grid[newRow][newCol] == WALL)
+        {
             message = "A wall blocks the way.";
             continue;
         }
-        int oldRow = hero.row, oldCol = hero.col;
-        hero.row = nr;
-        hero.col = nc;
+
+        int oldRow = hero.row;
+        int oldCol = hero.col;
+        hero.row = newRow;
+        hero.col = newCol;
         hero.turns++;
         message = "";
-        char tile = play.grid[nr][nc];
-        if (tile == TRAP) {
-            int damage = 6 + (int)diff * 4;
-            hero.hp -= damage;
+
+        char tile = play.grid[newRow][newCol];
+        if (tile == TRAP)
+        {
+            int damage = 6 + (int)level * 4;
+            hero.hp = hero.hp - damage;
             message = "A trap springs! You lose " + to_string(damage) + " HP.";
-        } else if (tile == GOLD) {
-            hero.gold += 10 + rand() % 16;
-            play.grid[nr][nc] = FLOOR;
+        }
+        else if (tile == GOLD)
+        {
+            hero.gold = hero.gold + 10 + rand() % 16;
+            play.grid[newRow][newCol] = FLOOR;
             message = "You pick up gold!";
-        } else if (tile == POTION) {
+        }
+        else if (tile == POTION)
+        {
             hero.potions++;
-            play.grid[nr][nc] = FLOOR;
+            play.grid[newRow][newCol] = FLOOR;
             message = "You found a healing potion!";
-        } else if (tile == MONSTER) {
-            Monster m = makeMonster(0, "Stray Rat", 15, 4, 5);
-            if (!monsters.empty()) m = monsters[rand() % monsters.size()];
-            int scale = 100 + ((int)diff - 1) * 30;       // harder levels = stronger monsters
-            m.hp = m.hp * scale / 100;
-            m.attack = m.attack * scale / 100;
-            int outcome = runCombat(hero, m);
-            if (outcome == 1) { play.grid[nr][nc] = FLOOR; message = "Monster slain."; }
-            else if (outcome == 2) { hero.row = oldRow; hero.col = oldCol; message = "You retreated."; }
+        }
+        else if (tile == MONSTER)
+        {
+            int outcome = fightRandomMonster(hero, monsters, level);
+            if (outcome == 1)
+            {
+                play.grid[newRow][newCol] = FLOOR;
+                message = "Monster slain.";
+            }
+            else if (outcome == 2)
+            {
+                hero.row = oldRow;
+                hero.col = oldCol;
+                message = "You retreated.";
+            }
             cout << "\n  Press any key to continue...";
             _getch();
-        } else if (tile == EXIT) {
+        }
+        else if (tile == EXIT)
+        {
             result = "Escaped";
             running = false;
         }
-        if (hero.hp <= 0) { result = "Fallen"; running = false; }
+
+        if (hero.hp <= 0)
+        {
+            result = "Fallen";
+            running = false;
+        }
     }
-    drawGameScreen(play, hero, diff, "");
-    if (result == "Escaped") cout << GREEN << BOLD << "\n  VICTORY! You escaped with " << hero.gold << " gold." << RESET << endl;
-    else if (result == "Fallen") cout << RED << BOLD << "\n  YOU DIED in the dungeon." << RESET << endl;
-    else cout << YELLOW << "\n  You left the dungeon." << RESET << endl;
+
+    drawGameScreen(play, hero, level, "");
+    if (result == "Escaped")
+    {
+        cout << GREEN << BOLD << "\n  VICTORY! You escaped with " << hero.gold << " gold." << RESET << endl;
+    }
+    else if (result == "Fallen")
+    {
+        cout << RED << BOLD << "\n  YOU DIED in the dungeon." << RESET << endl;
+    }
+    else
+    {
+        cout << YELLOW << "\n  You left the dungeon." << RESET << endl;
+    }
     freeGrid(play.grid, play.rows);
-    scores.push_back(makeScore(hero.name, hero.gold, hero.turns, (int)diff, result));
-    if (saveScores(scores)) cout << GREY << "  Score saved to the Hall of Fame." << RESET << endl;
+
+    scores.push_back(makeScore(hero.name, hero.gold, hero.turns, (int)level, result));
+    if (saveScores(scores))
+    {
+        cout << GREY << "  Score saved to the Hall of Fame." << RESET << endl;
+    }
     cout << "  Press any key to return to the menu...";
     _getch();
     cout << endl;
 }
 
-// STUDY NOTE - just prints help text; shows the same colours the game uses.
-void showHowToPlay() {
-    cout << "\n" << BOLD << "  ===== HOW TO PLAY =====" << RESET << "\n  Reach the exit E alive with as much gold as you can.\n\n"
-         << "  Controls : W A S D = move, H = drink potion, Q = quit run\n"
-         << "  Combat   : Attack, Heavy attack (bigger hit, can miss), Potion, Flee\n"
-         << "  Levels   : Easy / Medium / Hard (tougher monsters, less HP, nastier traps)\n\n"
-         << "  " << GREY << "#" << RESET << " wall      " << BLUE << "S" << RESET << " start     " << CYAN << "E" << RESET << " exit\n"
-         << "  " << RED << "T" << RESET << " trap      " << YELLOW << "G" << RESET << " gold      " << GREEN << "P" << RESET
-         << " potion    " << MAGENTA << "M" << RESET << " monster\n  " << YELLOW << "@" << RESET << " you\n";
+void showHowToPlay()
+{
+    cout << "\n" << BOLD << "  ===== HOW TO PLAY =====" << RESET << endl;
+    cout << "  Reach the exit E alive with as much gold as you can.\n" << endl;
+    cout << "  Controls : W A S D = move, H = drink potion, Q = quit run" << endl;
+    cout << "  Combat   : Attack, Heavy attack (bigger hit, can miss), Potion, Flee" << endl;
+    cout << "  Levels   : Easy / Medium / Hard (tougher monsters, less HP, nastier traps)\n" << endl;
+
+    cout << "  " << GREY << "#" << RESET << " wall      ";
+    cout << BLUE << "S" << RESET << " start     ";
+    cout << CYAN << "E" << RESET << " exit" << endl;
+    cout << "  " << RED << "T" << RESET << " trap      ";
+    cout << YELLOW << "G" << RESET << " gold      ";
+    cout << GREEN << "P" << RESET << " potion    ";
+    cout << MAGENTA << "M" << RESET << " monster" << endl;
+    cout << "  " << YELLOW << "@" << RESET << " you" << endl;
 }
 
-// STUDY NOTE - program flow: seed random numbers (srand with the clock) -> enable colours -> load or create data
-// -> menu loop until Exit -> free every dynamically allocated grid -> end. The vectors are passed by reference
-// to each menu so they all work on the same data.
-int main() {
+// main: seed random numbers, load data, run the menu loop, free the map memory, exit.
+int main()
+{
     srand((unsigned int)time(NULL));
     enableAnsiColors();
+
     vector<Monster> monsters;
     vector<DungeonMap> maps;
     vector<ScoreRecord> scores;
     initDefaultData(monsters, maps, scores);
+
     bool running = true;
-    while (running) {
-        cout << "\n" << BOLD << "  ======= DUNGEON CRAWLER =======" << RESET << "\n  1. Play game\n  2. Map Studio\n"
-             << "  3. Bestiary\n  4. Hall of Fame\n  5. How to play\n  6. Exit\n";
+    while (running)
+    {
+        cout << "\n" << BOLD << "  ======= DUNGEON CRAWLER =======" << RESET << endl;
+        cout << "  1. Play game" << endl;
+        cout << "  2. Map Studio" << endl;
+        cout << "  3. Bestiary" << endl;
+        cout << "  4. Hall of Fame" << endl;
+        cout << "  5. How to play" << endl;
+        cout << "  6. Exit" << endl;
         int choice = getValidInt("  Choice: ", 1, 6);
-        if (choice == 1) playGame(maps, monsters, scores);
-        else if (choice == 2) mapStudioMenu(maps);
-        else if (choice == 3) bestiaryMenu(monsters);
-        else if (choice == 4) hallOfFameMenu(scores);
-        else if (choice == 5) showHowToPlay();
-        else running = false;
+
+        if (choice == 1)
+        {
+            playGame(maps, monsters, scores);
+        }
+        else if (choice == 2)
+        {
+            mapStudioMenu(maps);
+        }
+        else if (choice == 3)
+        {
+            bestiaryMenu(monsters);
+        }
+        else if (choice == 4)
+        {
+            hallOfFameMenu(scores);
+        }
+        else if (choice == 5)
+        {
+            showHowToPlay();
+        }
+        else
+        {
+            running = false;
+        }
     }
+
     freeAllMaps(maps);
     cout << "\n  Thanks for playing. Goodbye!" << endl;
     return 0;

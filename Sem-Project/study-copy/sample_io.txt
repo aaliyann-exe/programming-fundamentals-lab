@@ -1,9 +1,6 @@
-# Sample terminal transcript (non-interactive smoke run, fresh folder: data files auto-created).
-# Typed input appears on its own line after each prompt. ANSI colours stripped.
+# Sample terminal transcript (non-interactive smoke run in a temp folder pre-seeded with copies of maps.txt, monsters.txt, scores.txt).
+# Typed input appears on its own line after each prompt. ANSI colours stripped. The WASD game loop needs a real keyboard (_getch), so it is not scripted here.
 
-  [monsters.txt missing - default bestiary created]
-  [scores.txt missing - sample scores created]
-  [maps.txt missing - 3 default maps created]
 
   ======= DUNGEON CRAWLER =======
   1. Play game
@@ -28,13 +25,13 @@
   7. Back
   Choice: 1
 
-  ID    Name              HP     Attack  Reward  Strength
-  -------------------------------------------------------
-  1     Giant Rat         20     4       8       36
-  2     Skeleton          30     6       12      54
-  3     Goblin Raider     40     8       15      72
-  4     Orc Brute         60     10      25      100
-  5     Cave Troll        70     12      40      118
+  ID    Name                        HP     Attack  Reward  Strength
+  -----------------------------------------------------------------
+  1     Crazy Dave                  20     4       8       36
+  2     Humpty Dumpty               30     6       12      54
+  3     Frieza                      40     8       15      72
+  4     Chainsaw Devil              60     10      25      100
+  5     Fear-of-Repeating-Semester  70     12      40      118
 
   ===== BESTIARY =====
   1. List by ID
@@ -46,13 +43,25 @@
   7. Back
   Choice: 2
 
-  ID    Name              HP     Attack  Reward  Strength
-  -------------------------------------------------------
-  1     Giant Rat         20     4       8       36
-  2     Skeleton          30     6       12      54
-  3     Goblin Raider     40     8       15      72
-  4     Orc Brute         60     10      25      100
-  5     Cave Troll        70     12      40      118
+  ID    Name                        HP     Attack  Reward  Strength
+  -----------------------------------------------------------------
+  1     Crazy Dave                  20     4       8       36
+  2     Humpty Dumpty               30     6       12      54
+  3     Frieza                      40     8       15      72
+  4     Chainsaw Devil              60     10      25      100
+  5     Fear-of-Repeating-Semester  70     12      40      118
+
+  ===== BESTIARY =====
+  1. List by ID
+  2. List by strength
+  3. Add monster
+  4. Search by ID
+  5. Update monster
+  6. Delete monster
+  7. Back
+  Choice: 3
+  New monster ID (1-9999): 5
+  A monster with ID 5 already exists.
 
   ===== BESTIARY =====
   1. List by ID
@@ -63,11 +72,23 @@
   6. Delete monster
   7. Back
   Choice: 4
-  Monster ID: 3
+  Monster ID: 5
 
-  ID    Name              HP     Attack  Reward  Strength
-  -------------------------------------------------------
-  3     Goblin Raider     40     8       15      72
+  ID    Name                        HP     Attack  Reward  Strength
+  -----------------------------------------------------------------
+  5     Fear-of-Repeating-Semester  70     12      40      118
+
+  ===== BESTIARY =====
+  1. List by ID
+  2. List by strength
+  3. Add monster
+  4. Search by ID
+  5. Update monster
+  6. Delete monster
+  7. Back
+  Choice: 4
+  Monster ID: 99
+  No monster with ID 99.
 
   ===== BESTIARY =====
   1. List by ID
@@ -78,50 +99,6 @@
   6. Delete monster
   7. Back
   Choice: 7
-
-  ======= DUNGEON CRAWLER =======
-  1. Play game
-  2. Map Studio
-  3. Bestiary
-  4. Hall of Fame
-  5. How to play
-  6. Exit
-  Choice: 2
-
-  ===== MAP STUDIO =====
-  1. List maps
-  2. Create map
-  3. Edit tile
-  4. Search by name
-  5. Delete map
-  6. Back
-  Choice: 1
-  1. Training Cellar     10x20  playable
-  2. Goblin Warren       9x22  playable
-  3. Dragon Keep         8x26  playable
-  Map number to preview (0 = none): 1
-
-  Map: Training Cellar (10x20)
-     01234567890123456789
-  0  ####################
-  1  #S...G.#....T....P.#
-  2  #.####.#.######.##.#
-  3  #.#....#......#.#..#
-  4  #.#.##.######.#.#.##
-  5  #...#G........#.#..#
-  6  ###.####.#.#.##.#T.#
-  7  #...T..#.#.#....#..#
-  8  #.M.##...#.####.G.E#
-  9  ####################
-
-  ===== MAP STUDIO =====
-  1. List maps
-  2. Create map
-  3. Edit tile
-  4. Search by name
-  5. Delete map
-  6. Back
-  Choice: 6
 
   ======= DUNGEON CRAWLER =======
   1. Play game
@@ -143,8 +120,10 @@
   #   Player          Gold   Turns   Level     Result
   -------------------------------------------------------
   1   Aaliyan         95     64      Easy      Escaped
-  2   Hadia           60     48      Medium    Escaped
-  3   Pirthvi         30     35      Hard      Fallen
+  2   Yamna           82     43      Hard      Escaped
+  3   test            73     104     Easy      Escaped
+  4   Hadia           60     48      Medium    Fallen
+  5   Pirthvi         30     35      Hard      Fallen
 
   ===== HALL OF FAME =====
   1. View by gold (highest first)
@@ -157,8 +136,10 @@
   #   Player          Gold   Turns   Level     Result
   -------------------------------------------------------
   1   Pirthvi         30     35      Hard      Fallen
-  2   Hadia           60     48      Medium    Escaped
-  3   Aaliyan         95     64      Easy      Escaped
+  2   Yamna           82     43      Hard      Escaped
+  3   Hadia           60     48      Medium    Fallen
+  4   Aaliyan         95     64      Easy      Escaped
+  5   test            73     104     Easy      Escaped
 
   ===== HALL OF FAME =====
   1. View by gold (highest first)
@@ -167,11 +148,22 @@
   4. Delete an entry
   5. Back
   Choice: 3
-  Player name (or part of it): had
+  Player name (or part of it): ya
 
   #   Player          Gold   Turns   Level     Result
   -------------------------------------------------------
-  1   Hadia           60     48      Medium    Escaped
+  1   Yamna           82     43      Hard      Escaped
+  2   Aaliyan         95     64      Easy      Escaped
+
+  ===== HALL OF FAME =====
+  1. View by gold (highest first)
+  2. View by turns (fewest first)
+  3. Search by player name
+  4. Delete an entry
+  5. Back
+  Choice: 3
+  Player name (or part of it): zzz
+  No scores found for "zzz".
 
   ===== HALL OF FAME =====
   1. View by gold (highest first)
@@ -180,6 +172,102 @@
   4. Delete an entry
   5. Back
   Choice: 5
+
+  ======= DUNGEON CRAWLER =======
+  1. Play game
+  2. Map Studio
+  3. Bestiary
+  4. Hall of Fame
+  5. How to play
+  6. Exit
+  Choice: 2
+
+  ===== MAP STUDIO =====
+  1. List maps
+  2. Create map
+  3. Edit tile
+  4. Search by name
+  5. Delete map
+  6. Back
+  Choice: 1
+  1. PF (Prisoner's Farmland) Lab  10x20  playable
+  2. Munchies' Sitting             9x22  playable
+  3. FAST ka Classroom             8x26  playable
+  Map number to preview (0 = none): 1
+
+  Map: PF (Prisoner's Farmland) Lab (10x20)
+     01234567890123456789
+  0  ####################
+  1  #S...G.#....T....P.#
+  2  #.####.#.######.##.#
+  3  #.#....#......#.#..#
+  4  #.#.##.######.#.#.##
+  5  #...#G........#.#..#
+  6  ###.####.#.#.##.#T.#
+  7  #...T..#.#.#....#..#
+  8  #.M.##...#.####.G.E#
+  9  ####################
+
+  ===== MAP STUDIO =====
+  1. List maps
+  2. Create map
+  3. Edit tile
+  4. Search by name
+  5. Delete map
+  6. Back
+  Choice: 3
+  1. PF (Prisoner's Farmland) Lab
+  2. Munchies' Sitting
+  3. FAST ka Classroom
+  Map number (0 = cancel): 1
+
+  Map: PF (Prisoner's Farmland) Lab (10x20)
+     01234567890123456789
+  0  ####################
+  1  #S...G.#....T....P.#
+  2  #.####.#.######.##.#
+  3  #.#....#......#.#..#
+  4  #.#.##.######.#.#.##
+  5  #...#G........#.#..#
+  6  ###.####.#.#.##.#T.#
+  7  #...T..#.#.#....#..#
+  8  #.M.##...#.####.G.E#
+  9  ####################
+  Row to edit: 1
+  Column to edit: 1
+  New tile (# . S E T G P M): .
+  Change rejected: Map needs exactly one S and one E.
+  Edit another tile? (y/n): n
+
+  ===== MAP STUDIO =====
+  1. List maps
+  2. Create map
+  3. Edit tile
+  4. Search by name
+  5. Delete map
+  6. Back
+  Choice: 4
+  Map name (or part of it): fast
+
+  Map: FAST ka Classroom (8x26)
+     01234567890123456789012345
+  0  ##########################
+  1  #S..#....T....#.G....M...#
+  2  #......M......T......G...#
+  3  ###.####.####.####.#######
+  4  #...P...G...T...M...T....#
+  5  #####.#####.#####.########
+  6  #..M....T....G....M.....E#
+  7  ##########################
+
+  ===== MAP STUDIO =====
+  1. List maps
+  2. Create map
+  3. Edit tile
+  4. Search by name
+  5. Delete map
+  6. Back
+  Choice: 6
 
   ======= DUNGEON CRAWLER =======
   1. Play game

@@ -1,0 +1,5 @@
+Aaliyan|95|64|1|Escaped
+Pirthvi|30|35|3|Fallen
+Yamna|82|43|3|Escaped
+Hadia|60|48|2|Fallen
+test|73|104|1|Escaped

@@ -6,10 +6,10 @@ Read `dungeon_crawler_annotated.cpp` once top to bottom. Same code as `submissio
 
 | Section | Member | What it owns |
 |---|---|---|
-| 1 | **Aaliyan Amjad 2603005** (~39% of code, the largest share) | enums, structs, ANSI colours, input validation, dynamic grids, combat + overloaded `performAttack`, `drawGameScreen`, `playGame`, `showHowToPlay`, `main` |
-| 2 | Hadia Eman 2603007 | file handling (`load/save` Monsters, Maps, Scores), `initDefaultData` |
-| 3 | Pirthvi Raj 2603013 | bubble/insertion sort, binary/linear search, `bestiaryMenu`, `hallOfFameMenu` |
-| 4 | Yamna Khan Afridi 2602971 | Map Studio: `validateMapPlayable`, `displayMapPreview`, `linearSearchMapByName`, `mapStudioMenu` |
+| 1 | **Aaliyan Amjad 2603005** (~40% of code, the largest share) | enums, structs, ANSI colours, input validation (`isWholeNumber`, `getValidInt`, `getValidString`), dynamic grids, combat + overloaded `performAttack`, `drawGameScreen`, `createHero`, `playGame`, `showHowToPlay`, `main` |
+| 2 | Hadia Eman 2603007 | file handling (`splitLine`, `load/save` Monsters, Maps, Scores), `initDefaultData` |
+| 3 | Pirthvi Raj 2603013 | bubble/insertion sort, binary/linear search, table printing, `bestiaryMenu`, `hallOfFameMenu` |
+| 4 | Yamna Khan Afridi 2602971 | Map Studio: `validateMapPlayable` (BFS), `displayMapPreview`, `linearSearchMapByName`, `editMapTiles`, `mapStudioMenu` |
 
 File order: Section 1A (types + helpers) -> 2 -> 3 -> 4 -> Section 1B (game + main). C++ needs a function declared before it is used, and `main` uses everything.
 
@@ -41,7 +41,7 @@ The function gets the original variable, not a copy. `performAttack(Hero& hero, 
 Same name, different parameters. `performAttack(hero, m)` = normal attack; `performAttack(hero, m, 6)` = heavy attack (bonus damage, 35% miss chance). The compiler picks by the argument list.
 
 **Why do you use `getline` for input instead of `cin >>`?**
-`cin >> int` goes into a fail state on letters and leaves junk in the buffer. We read the whole line, then validate it ourselves (digits only, range check). Empty input, `abc`, and huge numbers are all rejected with a message. `readLine` also handles `cin.fail()` and EOF (exit instead of infinite loop).
+`cin >> int` goes into a fail state on letters and leaves junk in the buffer. We read the whole line, then validate it ourselves (digits only, range check). Empty input, `abc`, and huge numbers are all rejected with a message. `readLine` handles EOF (exit instead of infinite loop) and `isWholeNumber` checks the digits. Names are limited to 40 characters so long names like `PF (Prisoner's Farmland) Lab` and `Fear-of-Repeating-Semester` fit; tables use `setw(30)` for map names and `setw(28)` for monster names.
 
 **What does `_getch()` do?**
 Reads one key immediately, no Enter needed, nothing echoed. That is what makes real-time W/A/S/D movement possible. It comes from `<conio.h>` (Windows only).
@@ -59,10 +59,10 @@ ANSI escape codes that change terminal colour. `enableAnsiColors()` calls `SetCo
 `T` damage 6 + 4 x level. `G` 10-25 gold, then the tile becomes floor. `P` +1 potion (H key or combat menu heals 30). `M` fight a random monster from the Bestiary. `E` win. HP <= 0 = "Fallen". `Q` = "Quit". All outcomes are saved to scores.txt.
 
 **How are files stored?**
-Plain text, `|` separated, one record per line: `3|Goblin Raider|40|8|15`. `maps.txt` is name line, `rows cols` line, then the grid rows. Loading: `ifstream`, check `is_open()`, `getline` each line, `stringstream` + `getline(ss, part, '|')` to split, `atoi` to convert. Saving: `ofstream` rewrites the whole file. `'|'` is banned in typed names so it cannot break the format.
+Plain text, `|` separated, one record per line: `3|Frieza|40|8|15`. `maps.txt` is name line, `rows cols` line, then the grid rows. Loading: `ifstream`, check `is_open()`, `getline` each line, `splitLine` (a plain loop that cuts the line at every `'|'`), `atoi` to convert. Saving: `ofstream` rewrites the whole file. `'|'` is banned in typed names so it cannot break the format.
 
 **What if the files are missing or damaged?**
-`load*` returns false when the file is missing/empty, and `initDefaultData` creates defaults (3 maps, 5 monsters, 3 scores) and saves them. A line with too few fields is skipped. A map with wrong row length stops loading. No crash.
+`load*` returns false when the file is missing/empty, and `initDefaultData` creates defaults (3 maps: `PF (Prisoner's Farmland) Lab`, `Munchies' Sitting`, `FAST ka Classroom`; 5 monsters from `Crazy Dave` to `Fear-of-Repeating-Semester`; 5 scores) and saves them. If the `.txt` files exist they are loaded and never overwritten at start-up. A line with too few fields is skipped. A map with wrong row length stops loading. No crash.
 
 **Bubble sort vs insertion sort?**
 Bubble: compare neighbours, swap if out of order; the largest value "bubbles" to the end each pass; early exit when no swaps. Insertion: take the next element and slide it left into place like sorting cards. Both O(n^2). We use bubble for ID (monsters) and gold (scores), insertion for strength (monsters) and turns (scores). Hand-written, no `std::sort`.
@@ -74,10 +74,10 @@ The list MUST be sorted by the key. That is why the Bestiary calls `bubbleSortMo
 The lists are not sorted by name (scores are sorted by gold/turns), so binary search cannot be used. Linear search checks each element, O(n). It is a case-insensitive "contains" match, with a `startIndex` so the caller can find the next match.
 
 **How is a map checked as playable?** (Yamna)
-`validateMapPlayable`: legal size, only valid tile chars, exactly one S and one E, then a flood fill from S over non-wall cells (queue in two vectors, `seen` grid) must reach E. Map edits are tested and undone from a backup if they break the map.
+`validateMapPlayable`: legal size, only valid tile chars, exactly one S and one E, then a BFS flood fill from S over non-wall cells (queue in two vectors `queueRow`/`queueCol`, `visited` grid) must reach E. Map edits are tested and undone from a backup if they break the map.
 
 **Which STL parts did you use?**
-`vector` for lists of monsters/maps/scores (`push_back`, `erase`, `size`), `string` and `stringstream`, `ifstream`/`ofstream`. Sorting and searching are our own code. No `std::sort`/`std::find`, no lambdas, no classes.
+`vector` for lists of monsters/maps/scores (`push_back`, `erase`, `size`), `string`, `ifstream`/`ofstream`. Sorting and searching are our own code. No `std::sort`/`std::find`, no lambdas, no classes.
 
 **Known limitations (be honest if asked)**
 - Windows only (`conio.h`, `windows.h`).
