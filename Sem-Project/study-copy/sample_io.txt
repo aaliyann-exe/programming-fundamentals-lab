@@ -1,0 +1,213 @@
+# Sample terminal transcript (non-interactive smoke run, fresh folder: data files auto-created).
+# Typed input appears on its own line after each prompt. ANSI colours stripped.
+
+  [monsters.txt missing - default bestiary created]
+  [scores.txt missing - sample scores created]
+  [maps.txt missing - 3 default maps created]
+
+  ======= DUNGEON CRAWLER =======
+  1. Play game
+  2. Map Studio
+  3. Bestiary
+  4. Hall of Fame
+  5. How to play
+  6. Exit
+  Choice: x
+  Invalid input. Enter a whole number.
+  Choice: 9
+  Number must be between 1 and 6.
+  Choice: 3
+
+  ===== BESTIARY =====
+  1. List by ID
+  2. List by strength
+  3. Add monster
+  4. Search by ID
+  5. Update monster
+  6. Delete monster
+  7. Back
+  Choice: 1
+
+  ID    Name              HP     Attack  Reward  Strength
+  -------------------------------------------------------
+  1     Giant Rat         20     4       8       36
+  2     Skeleton          30     6       12      54
+  3     Goblin Raider     40     8       15      72
+  4     Orc Brute         60     10      25      100
+  5     Cave Troll        70     12      40      118
+
+  ===== BESTIARY =====
+  1. List by ID
+  2. List by strength
+  3. Add monster
+  4. Search by ID
+  5. Update monster
+  6. Delete monster
+  7. Back
+  Choice: 2
+
+  ID    Name              HP     Attack  Reward  Strength
+  -------------------------------------------------------
+  1     Giant Rat         20     4       8       36
+  2     Skeleton          30     6       12      54
+  3     Goblin Raider     40     8       15      72
+  4     Orc Brute         60     10      25      100
+  5     Cave Troll        70     12      40      118
+
+  ===== BESTIARY =====
+  1. List by ID
+  2. List by strength
+  3. Add monster
+  4. Search by ID
+  5. Update monster
+  6. Delete monster
+  7. Back
+  Choice: 4
+  Monster ID: 3
+
+  ID    Name              HP     Attack  Reward  Strength
+  -------------------------------------------------------
+  3     Goblin Raider     40     8       15      72
+
+  ===== BESTIARY =====
+  1. List by ID
+  2. List by strength
+  3. Add monster
+  4. Search by ID
+  5. Update monster
+  6. Delete monster
+  7. Back
+  Choice: 7
+
+  ======= DUNGEON CRAWLER =======
+  1. Play game
+  2. Map Studio
+  3. Bestiary
+  4. Hall of Fame
+  5. How to play
+  6. Exit
+  Choice: 2
+
+  ===== MAP STUDIO =====
+  1. List maps
+  2. Create map
+  3. Edit tile
+  4. Search by name
+  5. Delete map
+  6. Back
+  Choice: 1
+  1. Training Cellar     10x20  playable
+  2. Goblin Warren       9x22  playable
+  3. Dragon Keep         8x26  playable
+  Map number to preview (0 = none): 1
+
+  Map: Training Cellar (10x20)
+     01234567890123456789
+  0  ####################
+  1  #S...G.#....T....P.#
+  2  #.####.#.######.##.#
+  3  #.#....#......#.#..#
+  4  #.#.##.######.#.#.##
+  5  #...#G........#.#..#
+  6  ###.####.#.#.##.#T.#
+  7  #...T..#.#.#....#..#
+  8  #.M.##...#.####.G.E#
+  9  ####################
+
+  ===== MAP STUDIO =====
+  1. List maps
+  2. Create map
+  3. Edit tile
+  4. Search by name
+  5. Delete map
+  6. Back
+  Choice: 6
+
+  ======= DUNGEON CRAWLER =======
+  1. Play game
+  2. Map Studio
+  3. Bestiary
+  4. Hall of Fame
+  5. How to play
+  6. Exit
+  Choice: 4
+
+  ===== HALL OF FAME =====
+  1. View by gold (highest first)
+  2. View by turns (fewest first)
+  3. Search by player name
+  4. Delete an entry
+  5. Back
+  Choice: 1
+
+  #   Player          Gold   Turns   Level     Result
+  -------------------------------------------------------
+  1   Aaliyan         95     64      Easy      Escaped
+  2   Hadia           60     48      Medium    Escaped
+  3   Pirthvi         30     35      Hard      Fallen
+
+  ===== HALL OF FAME =====
+  1. View by gold (highest first)
+  2. View by turns (fewest first)
+  3. Search by player name
+  4. Delete an entry
+  5. Back
+  Choice: 2
+
+  #   Player          Gold   Turns   Level     Result
+  -------------------------------------------------------
+  1   Pirthvi         30     35      Hard      Fallen
+  2   Hadia           60     48      Medium    Escaped
+  3   Aaliyan         95     64      Easy      Escaped
+
+  ===== HALL OF FAME =====
+  1. View by gold (highest first)
+  2. View by turns (fewest first)
+  3. Search by player name
+  4. Delete an entry
+  5. Back
+  Choice: 3
+  Player name (or part of it): had
+
+  #   Player          Gold   Turns   Level     Result
+  -------------------------------------------------------
+  1   Hadia           60     48      Medium    Escaped
+
+  ===== HALL OF FAME =====
+  1. View by gold (highest first)
+  2. View by turns (fewest first)
+  3. Search by player name
+  4. Delete an entry
+  5. Back
+  Choice: 5
+
+  ======= DUNGEON CRAWLER =======
+  1. Play game
+  2. Map Studio
+  3. Bestiary
+  4. Hall of Fame
+  5. How to play
+  6. Exit
+  Choice: 5
+
+  ===== HOW TO PLAY =====
+  Reach the exit E alive with as much gold as you can.
+
+  Controls : W A S D = move, H = drink potion, Q = quit run
+  Combat   : Attack, Heavy attack (bigger hit, can miss), Potion, Flee
+  Levels   : Easy / Medium / Hard (tougher monsters, less HP, nastier traps)
+
+  # wall      S start     E exit
+  T trap      G gold      P potion    M monster
+  @ you
+
+  ======= DUNGEON CRAWLER =======
+  1. Play game
+  2. Map Studio
+  3. Bestiary
+  4. Hall of Fame
+  5. How to play
+  6. Exit
+  Choice: 6
+
+  Thanks for playing. Goodbye!

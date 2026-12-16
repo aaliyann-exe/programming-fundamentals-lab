@@ -1,5 +1,0 @@
-s101|Ayesha Khan|samples/s101.cpp
-s102|Hamza Ali|samples/s102.cpp
-s103|Fatima Noor|samples/s103.cpp
-s104|Usman Tariq|samples/s104.cpp
-s105|Zainab Riaz|samples/s105.cpp
