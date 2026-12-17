@@ -1,0 +1,5 @@
+1|Crazy Dave|20|4|8
+2|Humpty Dumpty|30|6|12
+3|Frieza|40|8|15
+4|Chainsaw Devil|60|10|25
+5|Fear-of-Repeating-Semester|70|12|40

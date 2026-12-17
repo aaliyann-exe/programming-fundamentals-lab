@@ -13,8 +13,9 @@ Debug/
 Release/
 *.vcxproj*
 *.sln
-.vscode/
 
 # Other assignments
 rbf-lab/
 aiman-lab/
+config.bat
+node_modules
